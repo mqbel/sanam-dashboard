@@ -8,7 +8,7 @@ window.claude = { use: async (n) => n !== "db" ? null : { collection: () => ({ o
       const t = await r.text();
       if (t === last) return;
       const d = JSON.parse(t);
-      if (d.build && d.build !== "d3c07561d2a7") { location.reload(); return; }
+      if (d.build && d.build !== "d1d09d7919fc") { location.reload(); return; }
       last = t;
       cb({ metadata: { fromCache: false }, docs: d.snapshots.map((s) => ({ data: () => s })) });
     } catch (e) { if (!last && err) err({ code: "network" }); }
@@ -104,7 +104,7 @@ body{margin:0;background:var(--night);color:var(--tent);font-family:var(--f-ar);
 .screen:not(.on){opacity:0;visibility:hidden;transform:translateY(12px);filter:blur(4px) brightness(1.6);pointer-events:none;
   transition:opacity .45s ease,transform .45s ease,filter .45s ease,visibility 0s linear .45s}
 .screen[data-screen="app"]{grid-template-columns:780px minmax(0,.95fr) minmax(0,1fr)}
-.screen[data-screen="social"]{grid-template-rows:auto auto minmax(0,1fr)}
+.screen[data-screen="social"]{grid-template-rows:auto auto auto minmax(0,1fr)}
 .scrtabs{display:flex;gap:8px;margin-inline:auto}
 .scrtab{all:unset;cursor:pointer;position:relative;display:flex;align-items:center;gap:8px;padding:8px 18px 10px;border:1px solid var(--line);
   color:var(--muted);font-family:var(--f-ar);font-size:15px;font-weight:700;background:rgba(5,11,28,.45);transition:all .25s}
@@ -228,6 +228,19 @@ table.cmp{width:100%;border-collapse:collapse;font-size:13px}
 .tot.hot b{color:var(--lantern);text-shadow:0 0 12px rgba(242,166,90,.4)}
 .tot.bad{border-color:rgba(226,85,43,.55)} .tot.bad b{color:var(--ember);text-shadow:0 0 12px rgba(226,85,43,.4)}
 .tot small{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px}
+.totals.ssn{grid-template-columns:230px repeat(5,minmax(0,1fr));margin-top:-6px}
+.totals.ssn .tot{border-color:rgba(232,196,104,.35);background:linear-gradient(180deg,rgba(232,196,104,.08),var(--glass));padding:5px 14px}
+.totals.ssn .tot b{font-size:24px;color:var(--sand,#e8c468)}
+.ssn-h{display:flex;flex-direction:column;justify-content:center;gap:2px;border:1px solid rgba(232,196,104,.55);background:linear-gradient(135deg,rgba(232,196,104,.18),rgba(232,196,104,.04));padding:5px 14px;color:#e8c468}
+.ssn-h b{font-size:17px;font-weight:800}
+.ssn-h span{font-size:11px;color:var(--muted)}
+.ssn-h i{display:block;height:3px;background:rgba(232,196,104,.15);margin-top:3px} .ssn-h i em{display:block;height:100%;background:#e8c468}
+.pss{border:1px solid rgba(232,196,104,.35);background:linear-gradient(180deg,rgba(232,196,104,.07),transparent);padding:5px 8px}
+.pss .k{display:flex;justify-content:space-between;font-size:11px;color:#e8c468;margin-bottom:2px}
+.pss .g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;font-size:11px;color:var(--muted)}
+.pss .g>div{min-width:0;white-space:nowrap;overflow:hidden}
+.pss .g b{display:block;font-family:var(--f-num);font-size:18px;font-weight:600;color:#e8c468;direction:ltr;text-align:right;line-height:1.2}
+.pss .g b.off{color:rgba(232,196,104,.3)}
 .socgrid{display:grid;grid-template-columns:minmax(0,1fr) 470px;gap:12px;min-height:0}
 .plats{display:grid;grid-template-columns:repeat(var(--np,3),minmax(0,1fr));gap:12px;min-height:0}
 .plat{display:flex;flex-direction:column;gap:9px;border-top:3px solid var(--pc)}
@@ -611,6 +624,7 @@ a.cm:hover .go{opacity:1;color:var(--lantern)}
       <div class="zh"><h2 id="z4">السوشيل ميديا<small>X · تيك توك · انستقرام · الحملات</small></h2><span class="tag" id="soc-tag">من التقرير</span></div>
     </div>
     <div class="totals" id="soc-totals"></div>
+    <div class="totals ssn" id="ssn-totals"></div>
     <div class="socgrid">
       <div class="plats" id="plats"></div>
       <div class="panel camp-panel" style="--i:14">
@@ -895,6 +909,7 @@ function platsOf(cur) {
 }
 const chip = (v, unit = "") => v == null ? `<span class="delta flat">—</span>` : v === 0 ? `<span class="delta flat">● 0</span>`
   : `<span class="delta ${v > 0 ? "up" : "down"}">${v > 0 ? "▲ +" : "▼ "}${fmt(v)}${unit}</span>`;
+const plus = (n) => (n > 0 ? "+" : "") + fmt(n);
 const cmpct = (n) => n == null ? "—" : n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e4 ? (n / 1e3).toFixed(1) + "K" : fmt(n);
 const tickers = {};
 function fillTicker(feed, items, n) {
@@ -909,6 +924,38 @@ function replyCard(c) {
   const tag = url ? `a href="${esc(url)}" target="_blank" rel="noopener noreferrer" title="فتح الرد"` : "article";
   return `<${tag} class="cm ${c.tone}"><div class="top"><span class="tn">${TONE_L[c.tone] || ""}</span><span class="num">${esc(String(c.time).slice(0, 16).replace("T", " "))}${c.likes ? ` · ♥ ${fmt(c.likes)}` : ""}${url ? `<span class="go">↗</span>` : ""}</span></div><p>${esc(c.text)}</p>${c.post ? `<small>على: ${esc(c.post)}</small>` : ""}</${url ? "a" : "article"}>`;
 }
+// ---------- season (نسخة الصياهد): every social number counted from SEASON.start to SEASON.end ----------
+const SEASON = { name: "نسخة الصياهد", start: "2026-12-02", end: "2027-01-10" };
+const SDAYS = Math.round((Date.parse(SEASON.end) - Date.parse(SEASON.start)) / 864e5) + 1;
+const inSeason = (d) => d >= SEASON.start && d <= SEASON.end;
+function seasonOf(list, p) {
+  const inS = list.filter((s) => inSeason(s.date)), last = inS[inS.length - 1];
+  if (!last) return null;
+  const base = list.filter((s) => s.date < SEASON.start).pop() || inS[0];  // value just before the season opened
+  const g = (s, k) => s?.social?.[p.k]?.[k] ?? null, d = (k) => g(last, k) != null && g(base, k) != null ? g(last, k) - g(base, k) : null;
+  const days = {}, posts = {};
+  for (const s of list) {  // later snapshots overwrite earlier counts for the same day / post
+    const r = s.replies?.[p.k];
+    if (!r?.connected) continue;
+    for (const [day, v] of Object.entries(r.byDay || {})) days[day] = v;
+    for (const x of r.recent || []) posts[x.id] = x;
+  }
+  const dl = Object.entries(days).filter(([day]) => inSeason(day)).map(([, v]) => v);
+  const pl = Object.values(posts).filter((x) => inSeason(x.date));
+  const sum = (a, k) => a.reduce((t, x) => t + (x[k] || 0), 0);
+  const linked = !!last.replies?.[p.k]?.connected;
+  return {
+    followers: d("followers"), posts: d(p.posts), likes: p.k === "tiktok" ? d("likes") : null,
+    replies: linked ? sum(dl, "n") : null, neg: linked ? sum(dl, "neg") : null,
+    views: linked && pl.some((x) => x.views != null) ? sum(pl, "views") : null,
+    inter: linked ? sum(pl, "likes") + sum(pl, "comments") + sum(pl, "shares") : null,
+  };
+}
+function seasonDay() {
+  const t = riyadhDate();
+  return t < SEASON.start ? 0 : t > SEASON.end ? SDAYS : Math.round((Date.parse(t) - Date.parse(SEASON.start)) / 864e5) + 1;
+}
+
 function renderSocial(list, isLive, stale) {
   const cur = list[list.length - 1], prev = list.length > 1 ? list[list.length - 2] : null;
   const wk = list.length > 7 ? list[list.length - 8] : list[0];
@@ -933,6 +980,10 @@ function renderSocial(list, isLive, stale) {
     el.innerHTML = `<div class="pt"><h3>${esc(p.lbl)}</h3><span class="tag ${r.connected ? "live" : f != null ? "warn" : "bad"}">${r.connected ? '<span class="dot" style="color:var(--ok)"></span>مربوط' : f != null ? "المتابعين فقط" : "غير مربوط"}</span><span class="hd">${esc(p.h)}</span></div>
       <div class="hero"><b data-count="${f ?? ""}">${fmt(f)}</b><div class="d"><div>اليوم ${chip(d(f, g(prev, p.k, "followers")))}</div><div>7 أيام ${chip(list.length > 1 ? d(f, g(wk, p.k, "followers")) : null)}</div></div></div>
       <div>${spark(list.slice(-14).map((s) => g(s, p.k, "followers")), { w: 420, h: 46 })}<div class="sl"><span>المتابعين · آخر ${Math.min(14, list.length)} لقطة</span></div></div>
+      ${(() => { const S = seasonOf(list, p); const v = (x, f = fmt) => x == null ? '<b class="off">—</b>' : `<b>${f(x)}</b>`;
+        return `<div class="pss"><div class="k"><span>${SEASON.name} · من ${md(SEASON.start)}</span><span class="num">يوم ${seasonDay()} من ${SDAYS}</span></div><div class="g">
+          <div>متابعين جدد${v(S?.followers, plus)}</div><div>${p.postsL}${v(S?.posts)}</div>
+          <div>${p.k === "tiktok" && !(S?.views != null) ? "إعجابات" : "مشاهدات"}${v(p.k === "tiktok" && !(S?.views != null) ? S?.likes : S?.views, cmpct)}</div><div>ردود${v(S?.replies)}</div></div></div>`; })()}
       <div class="mt">${mt.map(([l, v, sub]) => `<div>${l}<b class="${v == null ? "off" : ""}">${v ?? "—"}</b>${v == null ? '<span>بانتظار الربط</span>' : `<span>${sub}</span>`}</div>`).join("")}</div>
       <${topUrl ? `a class="tp" href="${esc(topUrl)}" target="_blank" rel="noopener noreferrer" title="فتح المنشور"` : 'div class="tp"'}><div class="k">الأقوى من آخر ${r.posts || 10} منشورات${topUrl ? " ↗" : ""}</div><p>${top ? esc(top.text) : r.connected ? "—" : "يتعبّى بعد " + esc(p.wait)}</p>
         <div class="m"><span>مشاهدات <span class="num">${cmpct(top?.views)}</span></span><span>إعجاب <span class="num">${cmpct(top?.likes)}</span></span><span>تعليق <span class="num">${cmpct(top?.comments)}</span></span><span>مشاركة <span class="num">${cmpct(top?.shares)}</span></span></div></${topUrl ? "a" : "div"}>
@@ -961,6 +1012,16 @@ function renderSocial(list, isLive, stale) {
     <div class="tot"><span>منشورات اليوم · كل المنصات</span><b>${prev ? fmt(d(posts(cur), posts(prev))) : "—"}</b><small>${prev ? "" : "من لقطة الغد"}</small></div>
     <div class="tot"><span>ردود اليوم</span><b>${fmt(repToday)}</b><small>${repY != null ? `أمس ${fmt(repY)} · ` : ""}${linked} من ${P.length} منصات مربوطة</small></div>
     <div class="tot ${alerts ? "bad" : ""}"><span>شكاوى حساب / تقدم / جوائز · 7 أيام</span><b>${fmt(alerts)}</b><small title="${esc(firstAlert?.text || "")}">${firstAlert ? esc(firstAlert.pl + " · " + firstAlert.text) : "لا شي"}</small></div>`;
+  const SS = P.map((p) => seasonOf(list, p)).filter(Boolean);
+  const ss = (k) => { const v = SS.map((x) => x[k]).filter((x) => x != null); return v.length ? v.reduce((a, b) => a + b, 0) : null; };
+  const sd = seasonDay(), sv = (x, f = fmt) => x == null ? "—" : f(x);
+  $("ssn-totals").innerHTML = `
+    <div class="ssn-h"><b>${SEASON.name}</b><span class="num">${md(SEASON.start)} → ${md(SEASON.end)} · يوم ${sd} من ${SDAYS}</span><i><em style="width:${sd / SDAYS * 100}%"></em></i></div>
+    <div class="tot"><span>متابعين جدد · كل المنصات</span><b>${sv(ss("followers"), plus)}</b></div>
+    <div class="tot"><span>منشورات النسخة</span><b>${sv(ss("posts"))}</b></div>
+    <div class="tot"><span>مشاهدات منشورات النسخة</span><b>${sv(ss("views"), cmpct)}</b><small>${ss("inter") != null ? `تفاعل ${cmpct(ss("inter"))}` : "المنصات المربوطة"}</small></div>
+    <div class="tot"><span>ردود النسخة</span><b>${sv(ss("replies"))}</b><small>${ss("neg") ? `سلبية ${fmt(ss("neg"))}` : ""}</small></div>
+    <div class="tot"><span>نمو المتابعين في النسخة</span><b>${(() => { const b = P.map((p) => { const base = list.filter((s) => s.date < SEASON.start).pop(); return base?.social?.[p.k]?.followers; }).filter((x) => x != null).reduce((a, c) => a + c, 0); const f = ss("followers"); if (!b || f == null) return "—"; const pc = +(f / b * 100).toFixed(2); return (pc > 0 ? "+" : "") + (pc || 0).toFixed(2) + "%"; })()}</b></div>`;
   const sErr = (cur.errors || []).filter((e) => e.startsWith("social") || e.startsWith("replies"));
   $("soc-tag").className = "tag " + (!isLive || !cur.social ? "warn" : sErr.length ? "bad" : stale ? "warn" : "live");
   $("soc-tag").textContent = !isLive || !cur.social ? "من التقرير · بانتظار أول لقطة" : sErr.length ? `تعذّر ${sErr.length} مصدر` : `تلقائي · ${cur.date}`;
