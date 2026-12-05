@@ -8,7 +8,7 @@ window.claude = { use: async (n) => n !== "db" ? null : { collection: () => ({ o
       const t = await r.text();
       if (t === last) return;
       const d = JSON.parse(t);
-      if (d.build && d.build !== "d1d09d7919fc") { location.reload(); return; }
+      if (d.build && d.build !== "77c16bca9140") { location.reload(); return; }
       last = t;
       cb({ metadata: { fromCache: false }, docs: d.snapshots.map((s) => ({ data: () => s })) });
     } catch (e) { if (!last && err) err({ code: "network" }); }
@@ -105,6 +105,35 @@ body{margin:0;background:var(--night);color:var(--tent);font-family:var(--f-ar);
   transition:opacity .45s ease,transform .45s ease,filter .45s ease,visibility 0s linear .45s}
 .screen[data-screen="app"]{grid-template-columns:780px minmax(0,.95fr) minmax(0,1fr)}
 .screen[data-screen="social"]{grid-template-rows:auto auto auto minmax(0,1fr)}
+.screen[data-screen="season"]{grid-template-rows:auto minmax(0,1fr) 196px}
+.sz-head{display:grid;grid-template-columns:330px repeat(4,minmax(0,1fr));gap:12px}
+.sz-id{border:1px solid rgba(232,196,104,.55);background:linear-gradient(135deg,rgba(232,196,104,.2),rgba(232,196,104,.03));padding:10px 18px;display:flex;flex-direction:column;justify-content:center;gap:4px;color:#e8c468}
+.sz-id h2{margin:0;font-size:30px;font-weight:800;text-shadow:0 0 16px rgba(232,196,104,.45)}
+.sz-id .num{font-size:14px;color:var(--tent)}
+.sz-id i{display:block;height:4px;background:rgba(232,196,104,.15);margin-top:4px} .sz-id i em{display:block;height:100%;background:#e8c468;box-shadow:0 0 8px #e8c468}
+.sz-hero{border:1px solid rgba(232,196,104,.35);background:linear-gradient(180deg,rgba(232,196,104,.09),var(--glass));padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.sz-hero span{font-size:13px;color:var(--muted)}
+.sz-hero b{font-family:var(--f-num);font-size:46px;font-weight:600;line-height:1.05;color:#e8c468;direction:ltr;text-align:right;text-shadow:0 0 16px rgba(232,196,104,.35)}
+.sz-hero b small{font-size:16px;color:var(--muted);margin-inline-start:6px}
+.sz-hero .cmp,.sz-t .cmp{display:flex;gap:8px;align-items:center;justify-content:flex-end;font-size:11.5px;color:var(--muted);white-space:nowrap}
+.sz-cols{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,.9fr) minmax(0,1.25fr);gap:12px;min-height:0}
+.sz-cols .panel{display:flex;flex-direction:column;min-height:0}
+.sz-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:8px;flex:1;min-height:0}
+.sz-g.c2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.sz-t{border:1px solid var(--line);background:rgba(5,11,28,.45);padding:7px 12px;display:flex;flex-direction:column;justify-content:space-between;min-width:0;overflow:hidden}
+.sz-t b{margin-top:auto} .sz-t .cmp{min-height:18px}
+.sz-t>span{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sz-t b{font-family:var(--f-num);font-size:30px;font-weight:600;color:var(--moon);direction:ltr;text-align:right;line-height:1.15}
+.sz-t b small{font-size:13px;color:var(--muted);margin-inline-start:4px}
+.sz-t b.off{color:rgba(220,232,255,.28)}
+.sz-pl{display:grid;grid-template-columns:110px repeat(4,minmax(0,1fr));gap:4px 8px;font-size:12px;color:var(--muted);margin-top:8px;align-items:center}
+.sz-pl b{font-family:var(--f-num);font-size:19px;font-weight:600;color:var(--moon);direction:ltr;text-align:right}
+.sz-pl .h{font-size:11px;text-align:right}
+.sz-pl .p{font-family:var(--f-num);font-weight:700;letter-spacing:.08em}
+.sz-days{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;min-height:0}
+.sz-days .panel{display:flex;flex-direction:column;min-height:0}
+.sz-days svg{flex:1;width:100%;min-height:0}
+.sz-days .lg{display:flex;gap:14px;font-size:11px;color:var(--muted)} .sz-days .lg i{display:inline-block;width:10px;height:10px;margin-inline-end:4px;vertical-align:middle}
 .scrtabs{display:flex;gap:8px;margin-inline:auto}
 .scrtab{all:unset;cursor:pointer;position:relative;display:flex;align-items:center;gap:8px;padding:8px 18px 10px;border:1px solid var(--line);
   color:var(--muted);font-family:var(--f-ar);font-size:15px;font-weight:700;background:rgba(5,11,28,.45);transition:all .25s}
@@ -437,6 +466,7 @@ a.cm:hover .go{opacity:1;color:var(--lantern)}
     <nav class="scrtabs" aria-label="الواجهات">
       <button type="button" class="scrtab" data-k="0" title="الواجهة 1 (اضغط 1)"><span class="k">01</span>التطبيق والمتاجر<i aria-hidden="true"></i></button>
       <button type="button" class="scrtab" data-k="1" title="الواجهة 2 (اضغط 2)"><span class="k">02</span>السوشيل ميديا<i aria-hidden="true"></i></button>
+      <button type="button" class="scrtab" data-k="2" title="الواجهة 3 (اضغط 3)"><span class="k">03</span>نسخة الصياهد<i aria-hidden="true"></i></button>
     </nav>
     <div class="hstats" style="margin-inline-start:0">
       <div class="hcell"><span>الوقت في الرياض</span><b id="clock">--:--:--</b></div>
@@ -634,6 +664,18 @@ a.cm:hover .go{opacity:1;color:var(--lantern)}
       </div>
     </div>
   </div>
+  <div class="screen" data-screen="season" data-name="نسخة الصياهد">
+    <div class="sz-head" id="sz-head"></div>
+    <div class="sz-cols">
+      <div class="panel" style="--i:15"><div class="ph"><h3>داخل اللعبة</h3><span class="tag" id="sz-game-tag">—</span></div><div class="sz-g" id="sz-game"></div></div>
+      <div class="panel" style="--i:16"><div class="ph"><h3>المتاجر</h3><span class="tag" id="sz-store-tag">—</span></div><div class="sz-g c2" id="sz-store"></div></div>
+      <div class="panel" style="--i:17"><div class="ph"><h3>شبكات التواصل</h3><span class="tag" id="sz-soc-tag">—</span></div><div class="sz-g" id="sz-soc" style="grid-auto-rows:auto"></div><div class="sz-pl" id="sz-pl"></div></div>
+    </div>
+    <div class="sz-days">
+      <div class="panel" style="--i:18"><div class="ph"><h3>لاعبين جدد · يومياً</h3><span class="lg"><span><i style="background:#e8c468"></i>النسخة</span><span><i style="background:rgba(143,163,200,.45)"></i>قبلها</span></span></div><svg id="sz-d-players" preserveAspectRatio="none"></svg></div>
+      <div class="panel" style="--i:19"><div class="ph"><h3>الإيراد · يومياً <small class="num">SAR</small></h3><span class="lg"><span><i style="background:#e8c468"></i>النسخة</span><span><i style="background:rgba(143,163,200,.45)"></i>قبلها</span></span></div><svg id="sz-d-rev" preserveAspectRatio="none"></svg></div>
+    </div>
+  </div>
   </div>
 
   <!-- BOTTOM -->
@@ -730,7 +772,7 @@ function show(s, k) {
 }
 function restartProg(s) { s.el.classList.remove("run"); void s.el.offsetWidth; if (autoRot && !s.pinned) s.el.classList.add("run"); }
 const screens = [...document.querySelectorAll(".screen")], tabs = [...document.querySelectorAll(".scrtab")];
-let scr = location.hash === "#social" ? 1 : location.hash === "#app" ? 0 : Math.min(keep("sanam.screen") ?? 0, screens.length - 1), hoverScr = false;
+let scr = location.hash === "#season" ? 2 : location.hash === "#social" ? 1 : location.hash === "#app" ? 0 : Math.min(keep("sanam.screen") ?? 0, screens.length - 1), hoverScr = false;
 function paintScreens() {
   screens.forEach((el, k) => { const on = k === scr; el.classList.toggle("on", on); el.inert = !on; el.setAttribute("aria-hidden", String(!on)); });
   tabs.forEach((t, k) => { t.classList.toggle("on", k === scr); t.setAttribute("aria-current", String(k === scr)); });
@@ -766,7 +808,7 @@ function restartRot(reset) {
 tabs.forEach((t) => t.addEventListener("click", () => { showScreen(+t.dataset.k); restartRot(true); }));
 document.getElementById("screens").addEventListener("mouseenter", () => { hoverScr = true; });
 document.getElementById("screens").addEventListener("mouseleave", () => { hoverScr = false; });
-addEventListener("keydown", (e) => { if ((e.key === "1" || e.key === "2" || e.key === "1" || e.key === "2") && !e.ctrlKey && !e.metaKey && !e.altKey) { showScreen(e.key === "1" || e.key === "1" ? 0 : 1); restartRot(true); } });
+addEventListener("keydown", (e) => { const k = { "1": 0, "2": 1, "3": 2, "١": 0, "٢": 1, "٣": 2 }[e.key]; if (k != null && k < screens.length && !e.ctrlKey && !e.metaKey && !e.altKey) { showScreen(k); restartRot(true); } });
 const rotBtn = document.getElementById("rot-btn");
 function rotSync() { rotBtn.setAttribute("aria-pressed", String(autoRot)); document.getElementById("rot-lbl").textContent = autoRot ? `تبديل ${Math.max(1, Math.ceil((ROT_MS - (Date.now() - rotAt)) / 1000))}ث` : "التبديل متوقف"; }
 setInterval(() => { if (autoRot) rotSync(); }, 250);
@@ -925,7 +967,7 @@ function replyCard(c) {
   return `<${tag} class="cm ${c.tone}"><div class="top"><span class="tn">${TONE_L[c.tone] || ""}</span><span class="num">${esc(String(c.time).slice(0, 16).replace("T", " "))}${c.likes ? ` · ♥ ${fmt(c.likes)}` : ""}${url ? `<span class="go">↗</span>` : ""}</span></div><p>${esc(c.text)}</p>${c.post ? `<small>على: ${esc(c.post)}</small>` : ""}</${url ? "a" : "article"}>`;
 }
 // ---------- season (نسخة الصياهد): every social number counted from SEASON.start to SEASON.end ----------
-const SEASON = { name: "نسخة الصياهد", start: "2026-12-02", end: "2027-01-10" };
+const SEASON = { name: "نسخة الصياهد", start: "2026-12-02", end: "2027-01-09" };
 const SDAYS = Math.round((Date.parse(SEASON.end) - Date.parse(SEASON.start)) / 864e5) + 1;
 const inSeason = (d) => d >= SEASON.start && d <= SEASON.end;
 function seasonOf(list, p) {
@@ -954,6 +996,101 @@ function seasonOf(list, p) {
 function seasonDay() {
   const t = riyadhDate();
   return t < SEASON.start ? 0 : t > SEASON.end ? SDAYS : Math.round((Date.parse(t) - Date.parse(SEASON.start)) / 864e5) + 1;
+}
+
+// Third screen: the whole season in numbers (game + stores + social), compared with the days before it.
+const PRE_DAYS = 14;
+const addDays = (d, n) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10);
+function renderSeason(list) {
+  const today = riyadhDate(), sd = seasonDay(), done = Math.max(1, Math.min(sd, SDAYS));
+  const inS = list.filter((s) => inSeason(s.date)), cur = inS[inS.length - 1] || list[list.length - 1];
+  const base = list.filter((s) => s.date < SEASON.start).pop() || inS[0] || cur;
+  const preStart = addDays(SEASON.start, -PRE_DAYS), preEnd = addDays(SEASON.start, -1);
+  // Per-day series from the game API (rolling 30 days in each snapshot): later snapshots win.
+  const byDay = (get) => { const m = {}; for (const s of list) for (const x of get(s) || []) m[x.d] = x; return m; };
+  const sign = byDay((s) => s.game?.signupsByDay), rev = byDay((s) => s.game?.revenue?.byDay);
+  const sumIn = (m, k, a, b) => Object.values(m).filter((x) => x.d >= a && x.d <= b).reduce((t, x) => t + (x[k] || 0), 0);
+  const end = today < SEASON.end ? today : SEASON.end;
+  const sPl = sumIn(sign, "players", SEASON.start, end), sOn = sumIn(sign, "onboarded", SEASON.start, end);
+  const sSar = sumIn(rev, "sar", SEASON.start, end), sBuy = sumIn(rev, "purchases", SEASON.start, end);
+  const preN = Object.values(sign).filter((x) => x.d >= preStart && x.d <= preEnd).length || 1;
+  const prePl = sumIn(sign, "players", preStart, preEnd) / preN, preSar = sumIn(rev, "sar", preStart, preEnd) / preN;
+  const preBuy = sumIn(rev, "purchases", preStart, preEnd) / preN;
+  const pct = (a, b) => a == null || !b ? "" : `<span class="delta ${a >= b ? "up" : "down"}">${a >= b ? "▲ +" : "▼ "}${Math.round((a - b) / b * 100)}%</span>`;
+  const cmp = (avg, pre, f = fmt) => `<span class="cmp">${pct(avg, pre)}<span>يومياً <span class="num">${f(Math.round(avg))}</span> · قبلها <span class="num">${f(Math.round(pre))}</span></span></span>`;
+  const G = (s) => s?.game, gv = (s, f) => { try { return f(G(s)); } catch { return null; } };
+  const maxOf = (f) => { const v = inS.map(f).filter((x) => x != null); return v.length ? Math.max(...v) : null; };
+  const minOf = (f) => { const v = inS.map(f).filter((x) => x != null); return v.length ? Math.min(...v) : null; };
+  const dayAvg = (f) => { const v = inS.map(f).filter((x) => x != null); return v.length ? v.reduce((a, b) => a + b, 0) : null; };
+  const peakOn = maxOf((s) => s.peaks?.online ?? gv(s, (g) => g.players.active15m));
+  const peakDau = maxOf((s) => s.peaks?.dau ?? gv(s, (g) => g.players.active24h));
+  const payNew = gv(cur, (g) => g.revenue.payingPlayers) != null && gv(base, (g) => g.revenue.payingPlayers) != null ? gv(cur, (g) => g.revenue.payingPlayers) - gv(base, (g) => g.revenue.payingPlayers) : null;
+  const support = dayAvg((s) => gv(s, (g) => g.game.supportNew24h)), born = dayAvg((s) => gv(s, (g) => g.game.camelsBorn24h));
+  const bestRev = Object.values(rev).filter((x) => inSeason(x.d) && x.d <= end).sort((a, b) => b.sar - a.sar)[0];
+  const bestSign = Object.values(sign).filter((x) => inSeason(x.d) && x.d <= end).sort((a, b) => b.players - a.players)[0];
+  // Social: same rules as the season strip on the social screen.
+  const P = platsOf(cur), SS = P.map((p) => ({ p, s: seasonOf(list, p) }));
+  const ss = (k) => { const v = SS.map((x) => x.s?.[k]).filter((x) => x != null); return v.length ? v.reduce((a, b) => a + b, 0) : null; };
+  const folBase = P.map((p) => base?.social?.[p.k]?.followers).filter((x) => x != null).reduce((a, b) => a + b, 0);
+  const fol = ss("followers");
+  // Stores.
+  const rNow = cur.ios?.rankStrategy, rBase = base.ios?.rankStrategy, rBest = minOf((s) => s.peaks?.rankBest ?? s.ios?.rankStrategy);
+  const dI = cur.ios?.ratingCount != null && base.ios?.ratingCount != null ? cur.ios.ratingCount - base.ios.ratingCount : null;
+  const dP = cur.play?.reviews != null && base.play?.reviews != null ? cur.play.reviews - base.play.reviews : null;
+  const T = (l, v, sub = "", unit = "") => `<div class="sz-t"><span>${l}</span><b class="${v == null || v === "—" ? "off" : ""}">${v ?? "—"}${unit ? `<small>${unit}</small>` : ""}</b>${sub}</div>`;
+  const H = (l, v, sub = "", unit = "") => `<div class="sz-hero"><span>${l}</span><b>${v ?? "—"}${unit ? `<small>${unit}</small>` : ""}</b>${sub}</div>`;
+
+  $("sz-head").innerHTML = `<div class="sz-id"><h2>${SEASON.name}</h2><span class="num">${md(SEASON.start)}/2026 → ${md(SEASON.end)}/2027</span><span class="num">يوم ${sd} من ${SDAYS}${sd > SDAYS - 1 && today > SEASON.end ? " · انتهت" : ""}</span><i><em style="width:${sd / SDAYS * 100}%"></em></i></div>
+    ${H("إيراد النسخة", fmt(Math.round(sSar)), cmp(sSar / done, preSar), "SAR")}
+    ${H("لاعبين جدد", fmt(sPl), cmp(sPl / done, prePl))}
+    ${H("عمليات شراء", fmt(sBuy), cmp(sBuy / done, preBuy))}
+    ${H("متابعين جدد · كل المنصات", fol == null ? "—" : plus(fol), `<span class="cmp">${folBase && fol != null ? `<span class="delta ${fol >= 0 ? "up" : "down"}">${fol >= 0 ? "+" : ""}${(fol / folBase * 100).toFixed(2)}%</span>` : ""}<span>من <span class="num">${fmt(folBase || null)}</span></span></span>`)}`;
+  const gl = G(cur)?.connected;
+  $("sz-game-tag").className = "tag " + (gl ? "live" : "warn"); $("sz-game-tag").textContent = gl ? "مباشر" : "بانتظار البيانات";
+  $("sz-game").innerHTML = [
+    T("أنهوا التعليم", fmt(sOn), `<span class="cmp">${sPl ? `<span class="num">${(sOn / sPl * 100).toFixed(1)}%</span>` : ""}</span>`),
+    T("دافعين جدد", payNew == null ? null : plus(payNew)),
+    T("متوسط الإيراد اليومي", fmt(Math.round(sSar / done)), `<span class="cmp">${pct(sSar / done, preSar)}</span>`, "SAR"),
+    T("ذروة المتصلين", fmt(peakOn), `<span class="cmp">الحين <span class="num">${fmt(gv(cur, (g) => g.players.active15m))}</span></span>`),
+    T("أعلى نشطين يومي", fmt(peakDau), `<span class="cmp">الحين <span class="num">${fmt(gv(cur, (g) => g.players.active24h))}</span></span>`),
+    T("أفضل يوم إيراد", bestRev ? fmt(Math.round(bestRev.sar)) : null, `<span class="cmp num">${bestRev ? md(bestRev.d) : ""}</span>`, "SAR"),
+    T("أفضل يوم تسجيل", bestSign ? fmt(bestSign.players) : null, `<span class="cmp num">${bestSign ? md(bestSign.d) : ""}</span>`),
+    T("تذاكر دعم جديدة", fmt(support)),
+    T("إبل مولودة", cmpct(born)),
+  ].join("");
+  $("sz-store-tag").className = "tag live"; $("sz-store-tag").textContent = "كل ساعة";
+  $("sz-store").innerHTML = [
+    T("أفضل ترتيب · استراتيجية", rBest == null ? null : "#" + rBest, `<span class="cmp">قبلها <span class="num">#${rBase ?? "—"}</span></span>`),
+    T("الترتيب الحين", rNow == null ? null : "#" + rNow, `<span class="cmp">${rNow != null && rBase != null ? chip(rBase - rNow) : ""}</span>`),
+    T("تقييمات App Store جديدة", dI == null ? null : plus(dI)),
+    T("تقييم App Store", cur.ios?.rating != null ? cur.ios.rating.toFixed(2) : null, `<span class="cmp">قبلها <span class="num">${base.ios?.rating?.toFixed(2) ?? "—"}</span></span>`),
+    T("مراجعات Google Play جديدة", dP == null ? null : plus(dP)),
+    T("تقييم Google Play", cur.play?.rating ?? null, `<span class="cmp">قبلها <span class="num">${base.play?.rating ?? "—"}</span></span>`),
+  ].join("");
+  const linked = P.filter((p) => cur.replies?.[p.k]?.connected).length;
+  $("sz-soc-tag").className = "tag " + (linked === P.length ? "live" : "warn"); $("sz-soc-tag").textContent = `${linked} من ${P.length} مربوطة`;
+  $("sz-soc").innerHTML = [
+    T("منشورات", fmt(ss("posts"))), T("مشاهدات", cmpct(ss("views"))), T("تفاعلات", cmpct(ss("inter"))),
+    T("ردود", fmt(ss("replies"))), T("ردود سلبية", fmt(ss("neg"))), T("نمو المتابعين", folBase && fol != null ? (fol >= 0 ? "+" : "") + (fol / folBase * 100).toFixed(2) + "%" : null),
+  ].join("");
+  const c = (v, f = fmt) => `<b>${v == null ? "—" : f(v)}</b>`;
+  $("sz-pl").innerHTML = `<span></span><span class="h">متابعين جدد</span><span class="h">منشورات</span><span class="h">مشاهدات</span><span class="h">ردود</span>` +
+    SS.map(({ p, s }) => `<span class="p" style="color:${p.c}">${esc(p.lbl)}</span>${c(s?.followers, plus)}${c(s?.posts)}${c(s?.views ?? (p.k === "tiktok" ? null : null), cmpct)}${c(s?.replies)}`).join("");
+  // Daily bars: PRE_DAYS before the season (dim) + every season day (gold; days still ahead stay empty).
+  const days = []; for (let d = preStart; d <= SEASON.end; d = addDays(d, 1)) days.push(d);
+  const bars = (id, m, k) => {
+    const el = $(id), w = 900, h = 120, v = days.map((d) => (d <= today && m[d]) ? m[d][k] || 0 : null);
+    const mx = Math.max(1, ...v.filter((x) => x != null)), bw = w / days.length;
+    el.setAttribute("viewBox", `0 0 ${w} ${h + 16}`);
+    el.innerHTML = days.map((d, i) => {
+      const x = w - (i + 1) * bw, y = v[i] == null ? h : h - v[i] / mx * (h - 14), on = inSeason(d);
+      return `<rect x="${x + 1}" y="${y}" width="${bw - 2}" height="${h - y}" fill="${on ? "#e8c468" : "rgba(143,163,200,.45)"}"><title>${d}: ${v[i] == null ? "—" : fmt(Math.round(v[i]))}</title></rect>` +
+        (v[i] != null && v[i] === mx ? `<text x="${x + bw / 2}" y="${y - 3}" fill="#e8c468" font-size="10" text-anchor="middle" font-family="Chakra Petch">${cmpct(Math.round(v[i]))}</text>` : "") +
+        (d === SEASON.start ? `<line x1="${x + bw}" x2="${x + bw}" y1="0" y2="${h}" stroke="#e8c468" stroke-dasharray="3 3"/>` : "") +
+        (i % 7 === 0 || d === SEASON.end ? `<text x="${x + bw / 2}" y="${h + 12}" fill="#8fa3c8" font-size="9" text-anchor="middle" font-family="Chakra Petch">${md(d)}</text>` : "");
+    }).join("");
+  };
+  bars("sz-d-players", sign, "players"); bars("sz-d-rev", rev, "sar");
 }
 
 function renderSocial(list, isLive, stale) {
@@ -1377,6 +1514,7 @@ function render(snaps) {
     : "▲ بالكهرماني تحسّن، و▼ بالجمر تراجع. في الترتيب ونجمة واحدة الأقل هو الأفضل.";
 
   renderSocial(list, isLive, stale);
+  renderSeason(list);
   renderCampaigns(cur);
   renderPromos(cur);
   renderGame(list);
