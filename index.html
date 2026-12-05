@@ -8,7 +8,7 @@ window.claude = { use: async (n) => n !== "db" ? null : { collection: () => ({ o
       const t = await r.text();
       if (t === last) return;
       const d = JSON.parse(t);
-      if (d.build && d.build !== "77c16bca9140") { location.reload(); return; }
+      if (d.build && d.build !== "2c8b40139e81") { location.reload(); return; }
       last = t;
       cb({ metadata: { fromCache: false }, docs: d.snapshots.map((s) => ({ data: () => s })) });
     } catch (e) { if (!last && err) err({ code: "network" }); }
@@ -122,6 +122,13 @@ body{margin:0;background:var(--night);color:var(--tent);font-family:var(--f-ar);
 .sz-g.c2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .sz-t{border:1px solid var(--line);background:rgba(5,11,28,.45);padding:7px 12px;display:flex;flex-direction:column;justify-content:space-between;min-width:0;overflow:hidden}
 .sz-t b{margin-top:auto} .sz-t .cmp{min-height:18px}
+.sz-t .ba{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-top:auto}
+.sz-t .ba b{margin-top:0}
+.sz-t .bf{display:flex;flex-direction:column;align-items:flex-start;gap:0;line-height:1.1}
+.sz-t .bf i{font-style:normal;font-size:11px;color:var(--muted)}
+.sz-t .bf em{font-style:normal;font-family:var(--f-num);font-size:17px;color:rgba(220,232,255,.55);direction:ltr}
+.sz-pl b i{font-style:normal;font-size:13px;color:rgba(220,232,255,.45);margin-inline-start:8px}
+.sz-pl .h i{font-style:normal;opacity:.6}
 .sz-t>span{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sz-t b{font-family:var(--f-num);font-size:30px;font-weight:600;color:var(--moon);direction:ltr;text-align:right;line-height:1.15}
 .sz-t b small{font-size:13px;color:var(--muted);margin-inline-start:4px}
@@ -1004,85 +1011,118 @@ const addDays = (d, n) => new Date(Date.parse(d) + n * 864e5).toISOString().slic
 function renderSeason(list) {
   const today = riyadhDate(), sd = seasonDay(), done = Math.max(1, Math.min(sd, SDAYS));
   const inS = list.filter((s) => inSeason(s.date)), cur = inS[inS.length - 1] || list[list.length - 1];
-  const base = list.filter((s) => s.date < SEASON.start).pop() || inS[0] || cur;
-  const preStart = addDays(SEASON.start, -PRE_DAYS), preEnd = addDays(SEASON.start, -1);
-  // Per-day series from the game API (rolling 30 days in each snapshot): later snapshots win.
+  const end = today < SEASON.end ? today : SEASON.end;
+  // "Before" = the same number of days right before the season (day 4 of the season vs the 4 days before it).
+  const preStart = addDays(SEASON.start, -done), preEnd = addDays(SEASON.start, -1);
   const byDay = (get) => { const m = {}; for (const s of list) for (const x of get(s) || []) m[x.d] = x; return m; };
   const sign = byDay((s) => s.game?.signupsByDay), rev = byDay((s) => s.game?.revenue?.byDay);
-  const sumIn = (m, k, a, b) => Object.values(m).filter((x) => x.d >= a && x.d <= b).reduce((t, x) => t + (x[k] || 0), 0);
-  const end = today < SEASON.end ? today : SEASON.end;
-  const sPl = sumIn(sign, "players", SEASON.start, end), sOn = sumIn(sign, "onboarded", SEASON.start, end);
-  const sSar = sumIn(rev, "sar", SEASON.start, end), sBuy = sumIn(rev, "purchases", SEASON.start, end);
-  const preN = Object.values(sign).filter((x) => x.d >= preStart && x.d <= preEnd).length || 1;
-  const prePl = sumIn(sign, "players", preStart, preEnd) / preN, preSar = sumIn(rev, "sar", preStart, preEnd) / preN;
-  const preBuy = sumIn(rev, "purchases", preStart, preEnd) / preN;
-  const pct = (a, b) => a == null || !b ? "" : `<span class="delta ${a >= b ? "up" : "down"}">${a >= b ? "▲ +" : "▼ "}${Math.round((a - b) / b * 100)}%</span>`;
-  const cmp = (avg, pre, f = fmt) => `<span class="cmp">${pct(avg, pre)}<span>يومياً <span class="num">${f(Math.round(avg))}</span> · قبلها <span class="num">${f(Math.round(pre))}</span></span></span>`;
-  const G = (s) => s?.game, gv = (s, f) => { try { return f(G(s)); } catch { return null; } };
-  const maxOf = (f) => { const v = inS.map(f).filter((x) => x != null); return v.length ? Math.max(...v) : null; };
-  const minOf = (f) => { const v = inS.map(f).filter((x) => x != null); return v.length ? Math.min(...v) : null; };
-  const dayAvg = (f) => { const v = inS.map(f).filter((x) => x != null); return v.length ? v.reduce((a, b) => a + b, 0) : null; };
-  const peakOn = maxOf((s) => s.peaks?.online ?? gv(s, (g) => g.players.active15m));
-  const peakDau = maxOf((s) => s.peaks?.dau ?? gv(s, (g) => g.players.active24h));
-  const payNew = gv(cur, (g) => g.revenue.payingPlayers) != null && gv(base, (g) => g.revenue.payingPlayers) != null ? gv(cur, (g) => g.revenue.payingPlayers) - gv(base, (g) => g.revenue.payingPlayers) : null;
-  const support = dayAvg((s) => gv(s, (g) => g.game.supportNew24h)), born = dayAvg((s) => gv(s, (g) => g.game.camelsBorn24h));
-  const bestRev = Object.values(rev).filter((x) => inSeason(x.d) && x.d <= end).sort((a, b) => b.sar - a.sar)[0];
-  const bestSign = Object.values(sign).filter((x) => inSeason(x.d) && x.d <= end).sort((a, b) => b.players - a.players)[0];
-  // Social: same rules as the season strip on the social screen.
-  const P = platsOf(cur), SS = P.map((p) => ({ p, s: seasonOf(list, p) }));
-  const ss = (k) => { const v = SS.map((x) => x.s?.[k]).filter((x) => x != null); return v.length ? v.reduce((a, b) => a + b, 0) : null; };
-  const folBase = P.map((p) => base?.social?.[p.k]?.followers).filter((x) => x != null).reduce((a, b) => a + b, 0);
-  const fol = ss("followers");
-  // Stores.
-  const rNow = cur.ios?.rankStrategy, rBase = base.ios?.rankStrategy, rBest = minOf((s) => s.peaks?.rankBest ?? s.ios?.rankStrategy);
-  const dI = cur.ios?.ratingCount != null && base.ios?.ratingCount != null ? cur.ios.ratingCount - base.ios.ratingCount : null;
-  const dP = cur.play?.reviews != null && base.play?.reviews != null ? cur.play.reviews - base.play.reviews : null;
-  const T = (l, v, sub = "", unit = "") => `<div class="sz-t"><span>${l}</span><b class="${v == null || v === "—" ? "off" : ""}">${v ?? "—"}${unit ? `<small>${unit}</small>` : ""}</b>${sub}</div>`;
-  const H = (l, v, sub = "", unit = "") => `<div class="sz-hero"><span>${l}</span><b>${v ?? "—"}${unit ? `<small>${unit}</small>` : ""}</b>${sub}</div>`;
+  const repl = {}, posts = {};
+  for (const s of list) for (const p of ["x", "tiktok", "instagram"]) {
+    const r = s.replies?.[p]; if (!r?.connected) continue;
+    for (const [d, v] of Object.entries(r.byDay || {})) repl[p + d] = { d, ...v };
+    for (const x of r.recent || []) posts[p + x.id] = { d: x.date, ...x };
+  }
+  const repA = Object.values(repl), postA = Object.values(posts);
+  const G = (s, f) => { try { const v = f(s); return v ?? null; } catch { return null; } };
+  // Last known value on or before a day (some snapshots miss a field when a source failed).
+  const at = (d, f) => { for (let i = list.length - 1; i >= 0; i--) if (list[i].date <= d) { const v = G(list[i], f); if (v != null) return { v, d: list[i].date }; } return null; };
+  const days = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5) + 1;
+  // Metrics for one window [a, b]. Sums of daily rows; growth from snapshots (scaled when the data covers fewer days: ≈).
+  function win(a, b) {
+    const len = days(a, b), out = {};
+    const sum = (rows, k) => { const r = rows.filter((x) => x.d >= a && x.d <= b); return r.length ? { v: r.reduce((t, x) => t + (x[k] || 0), 0) * (new Set(r.map((x) => x.d)).size < len ? len / new Set(r.map((x) => x.d)).size : 1), est: new Set(r.map((x) => x.d)).size < len } : null; };
+    const max = (rows, k) => { const r = rows.filter((x) => x.d >= a && x.d <= b && x[k] != null); return r.length ? r.reduce((m, x) => x[k] > m[k] ? x : m) : null; };
+    const grow = (f) => {
+      const e = at(b, f); let s0 = at(addDays(a, -1), f);
+      if (!e) return null;
+      if (!s0 || s0.d < addDays(a, -3)) { const first = list.find((s) => s.date >= a && s.date <= b && G(s, f) != null); if (!first || first.date >= e.d) return null; s0 = { v: G(first, f), d: first.date }; }
+      const cov = days(s0.d, e.d) - 1; if (cov < 1) return null;
+      return { v: (e.v - s0.v) * (cov < len ? len / cov : 1), est: cov < len };
+    };
+    const snaps = list.filter((s) => s.date >= a && s.date <= b).map((s) => ({ d: s.date, on: s.peaks?.online ?? G(s, (x) => x.game.players.active15m), dau: s.peaks?.dau ?? G(s, (x) => x.game.players.active24h), sup: G(s, (x) => x.game.game.supportNew24h), born: G(s, (x) => x.game.game.camelsBorn24h), rank: s.peaks?.rankBest ?? s.ios?.rankStrategy }));
+    const sg = Object.values(sign), rv = Object.values(rev);
+    out.sar = sum(rv, "sar"); out.buy = sum(rv, "purchases"); out.pl = sum(sg, "players"); out.on = sum(sg, "onboarded");
+    out.sarDay = out.sar && { v: out.sar.v / len, est: out.sar.est };
+    out.bestRev = max(rv, "sar"); out.bestSign = max(sg, "players");
+    out.peakOn = max(snaps, "on"); out.peakDau = max(snaps, "dau");
+    out.sup = sum(snaps, "sup"); out.born = sum(snaps, "born");
+    const r = snaps.filter((x) => x.rank != null); out.rankBest = r.length ? Math.min(...r.map((x) => x.rank)) : null;
+    out.rankEnd = at(b, (s) => s.ios.rankStrategy)?.v ?? null;
+    out.pay = grow((s) => s.game.revenue.payingPlayers);
+    out.iosN = grow((s) => s.ios.ratingCount); out.playN = grow((s) => s.play.reviews);
+    out.iosR = at(b, (s) => s.ios.rating)?.v ?? null; out.playR = at(b, (s) => s.play.rating)?.v ?? null;
+    out.fol = {}; out.pos = {};
+    for (const p of ["x", "tiktok", "instagram"]) {
+      const pk = p === "x" ? "posts" : p === "tiktok" ? "videos" : "posts";
+      out.fol[p] = grow((s) => s.social[p].followers); out.pos[p] = grow((s) => s.social[p][pk]);
+    }
+    const tot = (o) => { const v = Object.values(o).filter(Boolean); return v.length ? { v: v.reduce((t, x) => t + x.v, 0), est: v.some((x) => x.est) } : null; };
+    out.folT = tot(out.fol); out.posT = tot(out.pos);
+    const pw = postA.filter((x) => x.d >= a && x.d <= b), rw = repA.filter((x) => x.d >= a && x.d <= b);
+    const repCover = new Set(repA.map((x) => x.d)), covered = [...Array(len)].every((_, i) => repCover.has(addDays(a, i)));
+    out.views = pw.some((x) => x.views != null) ? { v: pw.reduce((t, x) => t + (x.views || 0), 0) } : null;
+    out.inter = pw.length ? { v: pw.reduce((t, x) => t + (x.likes || 0) + (x.comments || 0) + (x.shares || 0), 0) } : null;
+    out.rep = rw.length ? { v: rw.reduce((t, x) => t + x.n, 0), est: !covered } : null;
+    out.neg = rw.length ? { v: rw.reduce((t, x) => t + x.neg, 0), est: !covered } : null;
+    return out;
+  }
+  const S = win(SEASON.start, end), B = win(preStart, preEnd);
+  const val = (o) => o == null ? null : typeof o === "number" ? o : o.v;
+  const f0 = (o, f = fmt) => { const v = val(o); return v == null ? "—" : (o?.est ? "≈" : "") + f(Math.round(v)); };
+  const pct = (a, b, inv) => { a = val(a); b = val(b); if (a == null || b == null || b <= 0) return ""; const up = inv ? a <= b : a >= b; return `<span class="delta ${up ? "up" : "down"}">${a >= b ? "▲ +" : "▼ "}${Math.round((a - b) / Math.abs(b) * 100)}%</span>`; };
+  // Tile: label, before (small) -> season (big), change.
+  const T = (l, s, b, o = {}) => { const fs = o.f || fmt;
+    const sv = o.raw ? s : f0(s, fs), bv = o.raw ? b : f0(b, fs);
+    return `<div class="sz-t"><span>${l}</span><div class="ba"><div class="bf"><i>قبل</i><em class="num">${bv ?? "—"}</em></div><b class="${sv == null || sv === "—" ? "off" : ""}">${sv ?? "—"}${o.u ? `<small>${o.u}</small>` : ""}</b></div><span class="cmp">${o.raw ? (o.chip || "") : pct(s, b, o.inv)}${o.note ? `<span class="num">${o.note}</span>` : ""}</span></div>`; };
+  const H = (l, s, b, o = {}) => { const fs = o.f || fmt;
+    return `<div class="sz-hero"><span>${l}</span><b>${o.sv ?? f0(s, fs)}${o.u ? `<small>${o.u}</small>` : ""}</b><span class="cmp">${pct(s, b)}<span>قبل <span class="num">${o.bv ?? f0(b, fs)}</span></span></span></div>`; };
+  const sg = (o) => { const v = val(o); return v == null ? "—" : (o?.est ? "≈" : "") + plus(Math.round(v)); };
 
-  $("sz-head").innerHTML = `<div class="sz-id"><h2>${SEASON.name}</h2><span class="num">${md(SEASON.start)}/2026 → ${md(SEASON.end)}/2027</span><span class="num">يوم ${sd} من ${SDAYS}${sd > SDAYS - 1 && today > SEASON.end ? " · انتهت" : ""}</span><i><em style="width:${sd / SDAYS * 100}%"></em></i></div>
-    ${H("إيراد النسخة", fmt(Math.round(sSar)), cmp(sSar / done, preSar), "SAR")}
-    ${H("لاعبين جدد", fmt(sPl), cmp(sPl / done, prePl))}
-    ${H("عمليات شراء", fmt(sBuy), cmp(sBuy / done, preBuy))}
-    ${H("متابعين جدد · كل المنصات", fol == null ? "—" : plus(fol), `<span class="cmp">${folBase && fol != null ? `<span class="delta ${fol >= 0 ? "up" : "down"}">${fol >= 0 ? "+" : ""}${(fol / folBase * 100).toFixed(2)}%</span>` : ""}<span>من <span class="num">${fmt(folBase || null)}</span></span></span>`)}`;
-  const gl = G(cur)?.connected;
+  $("sz-head").innerHTML = `<div class="sz-id"><h2>${SEASON.name}</h2><span class="num">${md(SEASON.start)}/2026 → ${md(SEASON.end)}/2027</span><span class="num">يوم ${sd} من ${SDAYS} · مقارنة بـ ${done} ${done > 10 ? "يوم" : "أيام"} قبلها</span><i><em style="width:${sd / SDAYS * 100}%"></em></i></div>
+    ${H("الإيراد", S.sar, B.sar, { u: "SAR" })}
+    ${H("لاعبين جدد", S.pl, B.pl)}
+    ${H("عمليات شراء", S.buy, B.buy)}
+    ${H("متابعين جدد · كل المنصات", S.folT, B.folT, { sv: sg(S.folT), bv: sg(B.folT) })}`;
+  const gl = cur.game?.connected;
   $("sz-game-tag").className = "tag " + (gl ? "live" : "warn"); $("sz-game-tag").textContent = gl ? "مباشر" : "بانتظار البيانات";
   $("sz-game").innerHTML = [
-    T("أنهوا التعليم", fmt(sOn), `<span class="cmp">${sPl ? `<span class="num">${(sOn / sPl * 100).toFixed(1)}%</span>` : ""}</span>`),
-    T("دافعين جدد", payNew == null ? null : plus(payNew)),
-    T("متوسط الإيراد اليومي", fmt(Math.round(sSar / done)), `<span class="cmp">${pct(sSar / done, preSar)}</span>`, "SAR"),
-    T("ذروة المتصلين", fmt(peakOn), `<span class="cmp">الحين <span class="num">${fmt(gv(cur, (g) => g.players.active15m))}</span></span>`),
-    T("أعلى نشطين يومي", fmt(peakDau), `<span class="cmp">الحين <span class="num">${fmt(gv(cur, (g) => g.players.active24h))}</span></span>`),
-    T("أفضل يوم إيراد", bestRev ? fmt(Math.round(bestRev.sar)) : null, `<span class="cmp num">${bestRev ? md(bestRev.d) : ""}</span>`, "SAR"),
-    T("أفضل يوم تسجيل", bestSign ? fmt(bestSign.players) : null, `<span class="cmp num">${bestSign ? md(bestSign.d) : ""}</span>`),
-    T("تذاكر دعم جديدة", fmt(support)),
-    T("إبل مولودة", cmpct(born)),
+    T("أنهوا التعليم", S.on, B.on),
+    T("دافعين جدد", S.pay, B.pay, { raw: true, chip: pct(S.pay, B.pay) }).replace(/(<b[^>]*>)[^<]*/, `$1${sg(S.pay)}`).replace(/(<em class="num">)[^<]*/, `$1${sg(B.pay)}`),
+    T("متوسط الإيراد اليومي", S.sarDay, B.sarDay, { u: "SAR" }),
+    T("ذروة المتصلين", S.peakOn?.on, B.peakOn?.on),
+    T("أعلى نشطين يومي", S.peakDau?.dau, B.peakDau?.dau),
+    T("أفضل يوم إيراد", S.bestRev?.sar, B.bestRev?.sar, { u: "SAR", note: S.bestRev ? md(S.bestRev.d) : "" }),
+    T("أفضل يوم تسجيل", S.bestSign?.players, B.bestSign?.players, { note: S.bestSign ? md(S.bestSign.d) : "" }),
+    T("تذاكر دعم جديدة", S.sup, B.sup, { inv: true }),
+    T("إبل مولودة", S.born, B.born, { f: cmpct }),
   ].join("");
   $("sz-store-tag").className = "tag live"; $("sz-store-tag").textContent = "كل ساعة";
+  const rk = (v) => v == null ? "—" : "#" + v;
   $("sz-store").innerHTML = [
-    T("أفضل ترتيب · استراتيجية", rBest == null ? null : "#" + rBest, `<span class="cmp">قبلها <span class="num">#${rBase ?? "—"}</span></span>`),
-    T("الترتيب الحين", rNow == null ? null : "#" + rNow, `<span class="cmp">${rNow != null && rBase != null ? chip(rBase - rNow) : ""}</span>`),
-    T("تقييمات App Store جديدة", dI == null ? null : plus(dI)),
-    T("تقييم App Store", cur.ios?.rating != null ? cur.ios.rating.toFixed(2) : null, `<span class="cmp">قبلها <span class="num">${base.ios?.rating?.toFixed(2) ?? "—"}</span></span>`),
-    T("مراجعات Google Play جديدة", dP == null ? null : plus(dP)),
-    T("تقييم Google Play", cur.play?.rating ?? null, `<span class="cmp">قبلها <span class="num">${base.play?.rating ?? "—"}</span></span>`),
+    T("أفضل ترتيب · استراتيجية", rk(S.rankBest), rk(B.rankBest), { raw: true, chip: S.rankBest != null && B.rankBest != null ? chip(B.rankBest - S.rankBest) : "" }),
+    T("الترتيب الحين", rk(S.rankEnd), rk(B.rankEnd), { raw: true, chip: S.rankEnd != null && B.rankEnd != null ? chip(B.rankEnd - S.rankEnd) : "" }),
+    T("تقييمات App Store جديدة", sg(S.iosN), sg(B.iosN), { raw: true, chip: pct(S.iosN, B.iosN) }),
+    T("تقييم App Store", S.iosR?.toFixed(2) ?? "—", B.iosR?.toFixed(2) ?? "—", { raw: true }),
+    T("مراجعات Google Play جديدة", sg(S.playN), sg(B.playN), { raw: true, chip: pct(S.playN, B.playN) }),
+    T("تقييم Google Play", S.playR ?? "—", B.playR ?? "—", { raw: true }),
   ].join("");
-  const linked = P.filter((p) => cur.replies?.[p.k]?.connected).length;
+  const P = platsOf(cur), linked = P.filter((p) => cur.replies?.[p.k]?.connected).length;
   $("sz-soc-tag").className = "tag " + (linked === P.length ? "live" : "warn"); $("sz-soc-tag").textContent = `${linked} من ${P.length} مربوطة`;
   $("sz-soc").innerHTML = [
-    T("منشورات", fmt(ss("posts"))), T("مشاهدات", cmpct(ss("views"))), T("تفاعلات", cmpct(ss("inter"))),
-    T("ردود", fmt(ss("replies"))), T("ردود سلبية", fmt(ss("neg"))), T("نمو المتابعين", folBase && fol != null ? (fol >= 0 ? "+" : "") + (fol / folBase * 100).toFixed(2) + "%" : null),
+    T("منشورات", S.posT, B.posT), T("مشاهدات", S.views, B.views, { f: cmpct }), T("تفاعلات", S.inter, B.inter, { f: cmpct }),
+    T("ردود", S.rep, B.rep), T("ردود سلبية", S.neg, B.neg, { inv: true }),
+    T("متابعين جدد", sg(S.folT), sg(B.folT), { raw: true, chip: pct(S.folT, B.folT) }),
   ].join("");
-  const c = (v, f = fmt) => `<b>${v == null ? "—" : f(v)}</b>`;
-  $("sz-pl").innerHTML = `<span></span><span class="h">متابعين جدد</span><span class="h">منشورات</span><span class="h">مشاهدات</span><span class="h">ردود</span>` +
-    SS.map(({ p, s }) => `<span class="p" style="color:${p.c}">${esc(p.lbl)}</span>${c(s?.followers, plus)}${c(s?.posts)}${c(s?.views ?? (p.k === "tiktok" ? null : null), cmpct)}${c(s?.replies)}`).join("");
+  const c2 = (s, b, f = (o) => f0(o)) => `<b>${f(s)}<i class="num">${f(b)}</i></b>`;
+  $("sz-pl").innerHTML = `<span></span><span class="h">متابعين جدد <i>· قبل</i></span><span class="h">منشورات <i>· قبل</i></span><span class="h" style="grid-column:span 2"></span>` +
+    P.map((p) => `<span class="p" style="color:${p.c}">${esc(p.lbl)}</span>${c2(S.fol[p.k], B.fol[p.k], sg)}${c2(S.pos[p.k], B.pos[p.k])}<span style="grid-column:span 2"></span>`).join("");
   // Daily bars: PRE_DAYS before the season (dim) + every season day (gold; days still ahead stay empty).
-  const days = []; for (let d = preStart; d <= SEASON.end; d = addDays(d, 1)) days.push(d);
+  const axis = []; for (let d = addDays(SEASON.start, -PRE_DAYS); d <= SEASON.end; d = addDays(d, 1)) axis.push(d);
   const bars = (id, m, k) => {
-    const el = $(id), w = 900, h = 120, v = days.map((d) => (d <= today && m[d]) ? m[d][k] || 0 : null);
-    const mx = Math.max(1, ...v.filter((x) => x != null)), bw = w / days.length;
+    const el = $(id), w = 900, h = 120, v = axis.map((d) => (d <= today && m[d]) ? m[d][k] || 0 : null);
+    const mx = Math.max(1, ...v.filter((x) => x != null)), bw = w / axis.length;
     el.setAttribute("viewBox", `0 0 ${w} ${h + 16}`);
-    el.innerHTML = days.map((d, i) => {
+    el.innerHTML = axis.map((d, i) => {
       const x = w - (i + 1) * bw, y = v[i] == null ? h : h - v[i] / mx * (h - 14), on = inSeason(d);
       return `<rect x="${x + 1}" y="${y}" width="${bw - 2}" height="${h - y}" fill="${on ? "#e8c468" : "rgba(143,163,200,.45)"}"><title>${d}: ${v[i] == null ? "—" : fmt(Math.round(v[i]))}</title></rect>` +
         (v[i] != null && v[i] === mx ? `<text x="${x + bw / 2}" y="${y - 3}" fill="#e8c468" font-size="10" text-anchor="middle" font-family="Chakra Petch">${cmpct(Math.round(v[i]))}</text>` : "") +
