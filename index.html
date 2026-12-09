@@ -8,7 +8,7 @@ window.claude = { use: async (n) => n !== "db" ? null : { collection: () => ({ o
       const t = await r.text();
       if (t === last) return;
       const d = JSON.parse(t);
-      if (d.build && d.build !== "8b1ac6dea64e") { location.reload(); return; }
+      if (d.build && d.build !== "e115fe880df5") { location.reload(); return; }
       last = t;
       cb({ metadata: { fromCache: false }, docs: d.snapshots.map((s) => ({ data: () => s })) });
     } catch (e) { if (!last && err) err({ code: "network" }); }
@@ -1034,7 +1034,7 @@ function renderSeason(list) {
   // Metrics for one window [a, b]. Sums of daily rows; growth from snapshots (scaled when the data covers fewer days: ≈).
   function win(a, b) {
     const len = days(a, b), out = {};
-    const sum = (rows, k) => { const r = rows.filter((x) => x.d >= a && x.d <= b); return r.length ? { v: r.reduce((t, x) => t + (x[k] || 0), 0) * (new Set(r.map((x) => x.d)).size < len ? len / new Set(r.map((x) => x.d)).size : 1), est: new Set(r.map((x) => x.d)).size < len } : null; };
+    const sum = (rows, k) => { const r = rows.filter((x) => x.d >= a && x.d <= b && x[k] != null); return r.length ? { v: r.reduce((t, x) => t + (x[k] || 0), 0) * (new Set(r.map((x) => x.d)).size < len ? len / new Set(r.map((x) => x.d)).size : 1), est: new Set(r.map((x) => x.d)).size < len } : null; };
     const max = (rows, k) => { const r = rows.filter((x) => x.d >= a && x.d <= b && x[k] != null); return r.length ? r.reduce((m, x) => x[k] > m[k] ? x : m) : null; };
     const grow = (f) => {
       const e = at(b, f); let s0 = at(addDays(a, -1), f);
@@ -1506,7 +1506,23 @@ function renderStore(list) {
 
 // ---------- live sections ----------
 let firstPaint = true;
+// A source that failed on some day (null in that snapshot) carries the previous day's value, marked
+// stale, so day-over-day and 7-day comparisons never mix complete and partial totals.
+function carry(snaps) {
+  const out = [];
+  for (const s of snaps) {
+    const p = out[out.length - 1], c = { ...s, social: { ...(s.social || {}) } };
+    if (p) {
+      for (const k of ["ios", "play", "reviews"]) if (c[k] == null && p[k] != null) c[k] = { ...p[k], stale: true };
+      for (const k of ["x", "tiktok", "instagram"]) if (c.social[k] == null && p.social?.[k] != null) c.social[k] = { ...p.social[k], stale: true };
+      if (c.ios && c.ios.rankStrategy == null && c.ios.stale) c.ios.rankStrategy = p.ios?.rankStrategy ?? null;
+    }
+    out.push(c);
+  }
+  return out;
+}
 function render(snaps) {
+  snaps = carry(snaps);
   const list = snaps.length ? snaps : [BASE];
   const cur = list[list.length - 1], prev = list.length > 1 ? list[list.length - 2] : null, last7 = list.slice(-8, -1);
   const isLive = snaps.length > 0, stale = isLive && cur.date !== riyadhDate();
@@ -1518,7 +1534,7 @@ function render(snaps) {
   $("sources").innerHTML = srcs.map(([n, v], i) => {
     let cls = "live", st = "متصل";
     if (i === 4 && !cur.social) { cls = "warn"; st = "من التقرير"; } else if (i === 5) [cls, st] = stSrc(so.I, so.I); else if (i === 6) [cls, st] = stSrc(so.A, so.A?.date ? so.A : so.A?.sales);
-    else if (!isLive) { cls = "warn"; st = "من التقرير"; } else if (v == null) { cls = "bad"; st = "تعذّر السحب"; } else if (stale) { cls = "warn"; st = cur.date; }
+    else if (!isLive) { cls = "warn"; st = "من التقرير"; } else if (v == null) { cls = "bad"; st = "تعذّر السحب"; } else if (v?.stale || (i === 4 && ["x", "tiktok", "instagram"].some((k) => cur.social?.[k]?.stale))) { cls = "warn"; st = "آخر قراءة سليمة"; } else if (stale) { cls = "warn"; st = cur.date; }
     return `<span class="tag ${cls}"><span><span class="dot"></span>${n}</span><span>${st}</span></span>`;
   }).join("");
 
