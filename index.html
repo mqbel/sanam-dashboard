@@ -8,7 +8,7 @@ window.claude = { use: async (n) => n !== "db" ? null : { collection: () => ({ o
       const t = await r.text();
       if (t === last) return;
       const d = JSON.parse(t);
-      if (d.build && d.build !== "2c8b40139e81") { location.reload(); return; }
+      if (d.build && d.build !== "8b1ac6dea64e") { location.reload(); return; }
       last = t;
       cb({ metadata: { fromCache: false }, docs: d.snapshots.map((s) => ({ data: () => s })) });
     } catch (e) { if (!last && err) err({ code: "network" }); }
@@ -871,12 +871,16 @@ function tick() {
 tick(); setInterval(tick, 1000);
 
 // ---------- helpers ----------
+// Each new value cancels any count-up still running on that element, so a late
+// animation can never overwrite newer data with an older number.
 function countUp(el, to, dec = 0) {
+  const id = (el._cu = (el._cu || 0) + 1);
   if (reduce || to == null) { el.textContent = fmt(to, dec); return; }
   const t0 = performance.now(), dur = 1400;
-  const step = (t) => { const k = Math.min(1, (t - t0) / dur); el.textContent = fmt(to * (1 - Math.pow(1 - k, 3)), dec); if (k < 1) requestAnimationFrame(step); };
+  const step = (t) => { if (el._cu !== id) return; const k = Math.min(1, (t - t0) / dur); el.textContent = fmt(to * (1 - Math.pow(1 - k, 3)), dec); if (k < 1) requestAnimationFrame(step); };
   requestAnimationFrame(step);
 }
+function setNum(el, text) { el._cu = (el._cu || 0) + 1; el.textContent = text; }
 function ring(el, value, max, label) {
   const r = 58, C = 2 * Math.PI * r, frac = Math.max(0, Math.min(1, value / max));
   const ticks = Array.from({ length: 60 }, (_, i) => {
@@ -1039,7 +1043,7 @@ function renderSeason(list) {
       const cov = days(s0.d, e.d) - 1; if (cov < 1) return null;
       return { v: (e.v - s0.v) * (cov < len ? len / cov : 1), est: cov < len };
     };
-    const snaps = list.filter((s) => s.date >= a && s.date <= b).map((s) => ({ d: s.date, on: s.peaks?.online ?? G(s, (x) => x.game.players.active15m), dau: s.peaks?.dau ?? G(s, (x) => x.game.players.active24h), sup: G(s, (x) => x.game.game.supportNew24h), born: G(s, (x) => x.game.game.camelsBorn24h), rank: s.peaks?.rankBest ?? s.ios?.rankStrategy }));
+    const snaps = list.filter((s) => s.date >= a && s.date <= b).map((s) => ({ d: s.date, on: s.peaks?.online ?? null, dau: s.peaks?.dau ?? null, sup: G(s, (x) => x.game.game.supportNew24h), born: G(s, (x) => x.game.game.camelsBorn24h), rank: s.peaks?.rankBest ?? s.ios?.rankStrategy }));
     const sg = Object.values(sign), rv = Object.values(rev);
     out.sar = sum(rv, "sar"); out.buy = sum(rv, "purchases"); out.pl = sum(sg, "players"); out.on = sum(sg, "onboarded");
     out.sarDay = out.sar && { v: out.sar.v / len, est: out.sar.est };
@@ -1060,10 +1064,13 @@ function renderSeason(list) {
     out.folT = tot(out.fol); out.posT = tot(out.pos);
     const pw = postA.filter((x) => x.d >= a && x.d <= b), rw = repA.filter((x) => x.d >= a && x.d <= b);
     const repCover = new Set(repA.map((x) => x.d)), covered = [...Array(len)].every((_, i) => repCover.has(addDays(a, i)));
-    out.views = pw.some((x) => x.views != null) ? { v: pw.reduce((t, x) => t + (x.views || 0), 0) } : null;
-    out.inter = pw.length ? { v: pw.reduce((t, x) => t + (x.likes || 0) + (x.comments || 0) + (x.shares || 0), 0) } : null;
-    out.rep = rw.length ? { v: rw.reduce((t, x) => t + x.n, 0), est: !covered } : null;
-    out.neg = rw.length ? { v: rw.reduce((t, x) => t + x.neg, 0), est: !covered } : null;
+    // Post metrics exist only for posts captured since tracking began; earlier windows show "—".
+    const postsFrom = postA.length ? postA.reduce((m, x) => x.d < m ? x.d : m, postA[0].d) : null;
+    const postsOk = postsFrom && a >= postsFrom;
+    out.views = postsOk && pw.some((x) => x.views != null) ? { v: pw.reduce((t, x) => t + (x.views || 0), 0) } : null;
+    out.inter = postsOk && pw.length ? { v: pw.reduce((t, x) => t + (x.likes || 0) + (x.comments || 0) + (x.shares || 0), 0) } : null;
+    out.rep = covered ? { v: rw.reduce((t, x) => t + x.n, 0) } : null;
+    out.neg = covered ? { v: rw.reduce((t, x) => t + x.neg, 0) } : null;
     return out;
   }
   const S = win(SEASON.start, end), B = win(preStart, preEnd);
@@ -1103,7 +1110,7 @@ function renderSeason(list) {
     T("الترتيب الحين", rk(S.rankEnd), rk(B.rankEnd), { raw: true, chip: S.rankEnd != null && B.rankEnd != null ? chip(B.rankEnd - S.rankEnd) : "" }),
     T("تقييمات App Store جديدة", sg(S.iosN), sg(B.iosN), { raw: true, chip: pct(S.iosN, B.iosN) }),
     T("تقييم App Store", S.iosR?.toFixed(2) ?? "—", B.iosR?.toFixed(2) ?? "—", { raw: true }),
-    T("مراجعات Google Play جديدة", sg(S.playN), sg(B.playN), { raw: true, chip: pct(S.playN, B.playN) }),
+    T("مراجعات Google Play جديدة", sg(S.playN), sg(B.playN), { raw: true, chip: pct(S.playN, B.playN), note: "قوقل يقرّبها لأقرب 10" }),
     T("تقييم Google Play", S.playR ?? "—", B.playR ?? "—", { raw: true }),
   ].join("");
   const P = platsOf(cur), linked = P.filter((p) => cur.replies?.[p.k]?.connected).length;
@@ -1516,14 +1523,14 @@ function render(snaps) {
   }).join("");
 
   const rank = cur.ios?.rankStrategy;
-  if (rank != null) { firstPaint ? countUp($("rank"), rank) : ($("rank").textContent = rank); } else $("rank").textContent = "200+";
+  if (rank != null) { firstPaint ? countUp($("rank"), rank) : setNum($("rank"), rank); } else setNum($("rank"), "200+");
   const rr = Math.min(1, (rank ?? 200) / 200) * 46;
   $("blip").style.left = `${50 + rr * Math.cos(-Math.PI / 4)}%`; $("blip").style.top = `${50 + rr * Math.sin(-Math.PI / 4)}%`;
   $("rank-spark").innerHTML = spark([RELAUNCH.rankStrategy, ...list.filter((s) => s.date > RELAUNCH.date).map((s) => s.ios?.rankStrategy)], { invert: true, w: 130, h: 22 });
   $("rank-note").innerHTML = rank == null ? "—" : delta(rank, RELAUNCH.rankStrategy, { invert: true });
 
-  if (firstPaint) { ring($("ring-ios"), cur.ios?.rating ?? 0, 5, "من 5 نجوم"); ring($("ring-play"), cur.play?.rating ?? 0, 5, "من 5 نجوم"); }
-  firstPaint ? countUp($("ios-count"), cur.ios?.ratingCount) : ($("ios-count").textContent = fmt(cur.ios?.ratingCount));
+  for (const [id, v] of [["ring-ios", cur.ios?.rating], ["ring-play", cur.play?.rating]]) if ($(id).dataset.v !== String(v ?? 0)) { $(id).dataset.v = String(v ?? 0); ring($(id), v ?? 0, 5, "من 5 نجوم"); }
+  firstPaint ? countUp($("ios-count"), cur.ios?.ratingCount) : setNum($("ios-count"), fmt(cur.ios?.ratingCount));
   $("ios-ver").textContent = cur.ios?.version ?? "—";
   $("ios-size").textContent = cur.ios?.sizeMB ? `${Math.round(cur.ios.sizeMB * 1.048576)} MB` : "367 MB";
   $("ios-7").textContent = cur.reviews ? `${cur.reviews.last7.count} · ${cur.reviews.last7.avg ?? "—"}★` : "—";
