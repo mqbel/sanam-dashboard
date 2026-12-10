@@ -8,7 +8,7 @@ window.claude = { use: async (n) => n !== "db" ? null : { collection: () => ({ o
       const t = await r.text();
       if (t === last) return;
       const d = JSON.parse(t);
-      if (d.build && d.build !== "9bbab3fc8b0d") { location.reload(); return; }
+      if (d.build && d.build !== "54229b75059b") { location.reload(); return; }
       last = t;
       cb({ metadata: { fromCache: false }, docs: d.snapshots.map((s) => ({ data: () => s })) });
     } catch (e) { if (!last && err) err({ code: "network" }); }
@@ -141,7 +141,17 @@ body{margin:0;background:var(--night);color:var(--tent);font-family:var(--f-ar);
 .sz-days .panel{display:flex;flex-direction:column;min-height:0}
 .sz-days svg{flex:1;width:100%;min-height:0}
 .sz-days .lg{display:flex;gap:14px;font-size:11px;color:var(--muted)} .sz-days .lg i{display:inline-block;width:10px;height:10px;margin-inline-end:4px;vertical-align:middle}
-.screen[data-screen="power"]{grid-template-rows:auto minmax(0,1fr) 190px}
+.screen[data-screen="power"]{grid-template-rows:auto minmax(0,1fr) 150px 176px}
+.pw-cal{display:flex;flex-direction:column;min-height:0}
+.pw-cal .grid{display:grid;grid-template-columns:repeat(18,minmax(0,1fr));gap:5px;flex:1;min-height:0}
+.pw-cal .c{border:1px solid var(--line);background:rgba(5,11,28,.45);padding:3px 6px;display:flex;flex-direction:column;justify-content:space-between;min-width:0;font-size:10px;color:var(--muted)}
+.pw-cal .c .d{display:flex;justify-content:space-between;font-family:var(--f-num);font-size:11px;color:var(--tent)}
+.pw-cal .c b{font-family:var(--f-num);font-size:17px;font-weight:600;color:var(--lantern);direction:ltr;text-align:right;line-height:1.1}
+.pw-cal .c b.dn{color:var(--ember)} .pw-cal .c b.z{color:var(--muted)}
+.pw-cal .c i{font-style:normal;font-family:var(--f-num);font-size:12px;color:var(--moon);direction:ltr;text-align:right}
+.pw-cal .c.t{border-color:rgba(242,166,90,.6);box-shadow:inset 0 0 12px rgba(242,166,90,.15)}
+.pw-cal .c.f{opacity:.3}
+.pw-cal .lg{display:flex;gap:14px;font-size:11px;color:var(--muted)}
 .pw-head{display:grid;grid-template-columns:300px repeat(4,minmax(0,1fr));gap:12px}
 .pw-id{border:1px solid rgba(242,166,90,.55);background:linear-gradient(135deg,rgba(242,166,90,.2),rgba(242,166,90,.03));padding:10px 18px;display:flex;flex-direction:column;justify-content:center;gap:4px;color:var(--lantern)}
 .pw-id h2{margin:0;font-family:var(--f-num);font-size:30px;font-weight:700;letter-spacing:.04em;text-shadow:0 0 16px rgba(242,166,90,.45)}
@@ -716,6 +726,7 @@ a.cm:hover .go{opacity:1;color:var(--lantern)}
       <div class="panel" style="--i:22"><div class="ph"><h3>لاعبين جدد · يومياً</h3><span class="lg"><span><i style="background:#f2a65a"></i>النمو من 5/12</span><span><i style="background:rgba(143,163,200,.4)"></i>خط القياس</span><span>- - متوسطه</span></span></div><svg id="pw-d-players" preserveAspectRatio="none"></svg></div>
       <div class="panel" style="--i:23"><div class="ph"><h3>الإيراد · يومياً <small class="num">SAR</small></h3><span class="lg"><span><i style="background:#f2a65a"></i>النمو من 5/12</span><span><i style="background:rgba(143,163,200,.4)"></i>خط القياس</span><span>- - متوسطه</span></span></div><svg id="pw-d-rev" preserveAspectRatio="none"></svg></div>
     </div>
+    <div class="panel pw-cal" style="--i:24"><div class="ph"><h3>تقويم يومي من 5/12 · متابعين جدد وتفاعل</h3><span class="lg"><span>الرقم الكبير: متابعين جدد · كل المنصات</span><span>الصغير: تفاعل منشورات اليوم (إعجاب + رد + مشاركة)</span><span id="pw-cal-src"></span></span></div><div class="grid" id="pw-cal"></div></div>
   </div>
   </div>
 
@@ -1259,6 +1270,27 @@ function renderPower(list) {
     }).join("") + (ya != null ? `<line x1="0" x2="${w}" y1="${ya}" y2="${ya}" stroke="rgba(220,232,255,.45)" stroke-dasharray="6 4"/><text x="4" y="${ya - 3}" fill="#8fa3c8" font-size="9" font-family="Chakra Petch">${cmpct(Math.round(bAvg))}</text>` : "");
   };
   bars("pw-d-rev", rev, "sar"); bars("pw-d-players", sign, "players");
+
+  // Calendar: one cell per day from GROWTH_FROM to the season end.
+  // New followers = last reading of the day minus the last reading of the day before, summed over platforms.
+  // Interactions = likes + replies + shares on posts published that day (latest metrics seen per post).
+  const plats = ["x", "tiktok", "instagram"], byDate = Object.fromEntries(list.map((s) => [s.date, s]));
+  const fol = (d, k) => { const s = byDate[d]; return s?.social?.[k] && !s.social[k].stale ? s.social[k].followers : null; };
+  const posts = {};
+  for (const s of list) for (const k of plats) { const r = s.replies?.[k]; if (r?.connected) for (const x of r.recent || []) posts[k + x.id] = x; }
+  const inter = {};
+  for (const x of Object.values(posts)) inter[x.date] = (inter[x.date] || 0) + (x.likes || 0) + (x.comments || 0) + (x.shares || 0);
+  const linked = plats.filter((k) => cur.replies?.[k]?.connected);
+  $("pw-cal-src").textContent = `التفاعل من: ${linked.map((k) => ({ x: "X", tiktok: "TikTok", instagram: "Instagram" })[k]).join(" · ") || "—"}`;
+  const cal = []; for (let d = GROWTH_FROM; d <= SEASON.end; d = addDays(d, 1)) cal.push(d);
+  $("pw-cal").innerHTML = cal.map((d) => {
+    if (d > today) return `<div class="c f"><span class="d"><span>${md(d)}</span></span></div>`;
+    const prevD = addDays(d, -1), parts = plats.map((k) => fol(d, k) != null && fol(prevD, k) != null ? fol(d, k) - fol(prevD, k) : null).filter((x) => x != null);
+    const f = parts.length ? parts.reduce((a, b) => a + b, 0) : null, it = inter[d];
+    const wd = new Intl.DateTimeFormat("ar-SA-u-nu-latn", { weekday: "short", timeZone: "UTC" }).format(new Date(d));
+    return `<div class="c${d === today ? " t" : ""}" title="${d}${parts.length < plats.length ? " · بعض المنصات بدون قراءة" : ""}"><span class="d"><span>${md(d)}</span><span>${d === today ? "اليوم" : wd}</span></span>
+      <b class="${f == null ? "z" : f < 0 ? "dn" : f === 0 ? "z" : ""}">${f == null ? "—" : plus(f)}${parts.length && parts.length < plats.length ? "*" : ""}</b><i>${it != null ? "♥ " + cmpct(it) : "—"}</i></div>`;
+  }).join("");
 }
 
 function renderSocial(list, isLive, stale) {
