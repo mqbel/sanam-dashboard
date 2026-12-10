@@ -8,7 +8,7 @@ window.claude = { use: async (n) => n !== "db" ? null : { collection: () => ({ o
       const t = await r.text();
       if (t === last) return;
       const d = JSON.parse(t);
-      if (d.build && d.build !== "2f4c32105bb8") { location.reload(); return; }
+      if (d.build && d.build !== "119d5d60ed07") { location.reload(); return; }
       last = t;
       cb({ metadata: { fromCache: false }, docs: d.snapshots.map((s) => ({ data: () => s })) });
     } catch (e) { if (!last && err) err({ code: "network" }); }
@@ -735,7 +735,7 @@ a.cm:hover .go{opacity:1;color:var(--lantern)}
       <div class="panel" style="--i:22"><div class="ph"><h3>لاعبين جدد · يومياً</h3><span class="lg"><span><i style="background:#f2a65a"></i>النمو من 5/12</span><span><i style="background:rgba(143,163,200,.4)"></i>خط القياس</span><span>- - متوسطه</span></span></div><svg id="pw-d-players" preserveAspectRatio="none"></svg></div>
       <div class="panel" style="--i:23"><div class="ph"><h3>الإيراد · يومياً <small class="num">SAR</small></h3><span class="lg"><span><i style="background:#f2a65a"></i>النمو من 5/12</span><span><i style="background:rgba(143,163,200,.4)"></i>خط القياس</span><span>- - متوسطه</span></span></div><svg id="pw-d-rev" preserveAspectRatio="none"></svg></div>
     </div>
-    <div class="panel pw-cal" style="--i:24"><div class="ph"><h3>تقويم يومي من 5/12 · متابعين جدد وتفاعل</h3><span class="lg"><span>الرقم الكبير: متابعين جدد · كل المنصات</span><span>الصغير: تفاعل منشورات اليوم (إعجاب + رد + مشاركة)</span><span id="pw-cal-src"></span></span></div><div class="grid" id="pw-cal"></div></div>
+    <div class="panel pw-cal" style="--i:24"><div class="ph"><h3>تقويم يومي من 5/12 · المحمّلين الجدد</h3><span class="lg"><span>الرقم الكبير: لاعبين جدد حمّلوا اللعبة</span><span>الصغير: النشطين ذاك اليوم</span><span id="pw-cal-src"></span></span></div><div class="grid" id="pw-cal"></div></div>
   </div>
   </div>
 
@@ -1282,6 +1282,38 @@ function renderPower(list) {
     }).join("") + (ya != null ? `<line x1="0" x2="${w}" y1="${ya}" y2="${ya}" stroke="rgba(220,232,255,.45)" stroke-dasharray="6 4"/><text x="4" y="${ya - 3}" fill="#8fa3c8" font-size="9" font-family="Chakra Petch">${cmpct(Math.round(bAvg))}</text>` : "");
   };
   bars("pw-d-rev", rev, "sar"); bars("pw-d-players", sign, "players");
+
+  // Partner KPI strip (Power's requested list). All-time = everything the game database holds (it starts with the relaunch).
+  const pd = cur.game?.pushDevices, pdT = pd ? (pd.ios || 0) + (pd.android || 0) : 0, iosSh = pdT ? pd.ios / pdT : null;
+  const bp = R?.byPlatform, bpT = bp ? (bp.ios?.sar || 0) + (bp.android?.sar || 0) : 0, revIosSh = bpT ? bp.ios.sar / bpT : null;
+  const allSar = rev.reduce((t, x) => t + (x.sar || 0), 0), allBuy = rev.reduce((t, x) => t + (x.purchases || 0), 0);
+  const first = [...sign.map((x) => x.d), ...rev.map((x) => x.d)].sort()[0];
+  const K = (l, v, sub, note, bar) => `<div class="pw-k"><span class="l">${l}</span><b>${v}</b>${sub ? `<span class="s">${sub}</span>` : ""}${bar != null ? `<span class="bar"><i style="width:${(bar * 100).toFixed(1)}%"></i><i style="flex:1"></i></span>` : ""}${note ? `<span class="n">${note}</span>` : ""}</div>`;
+  const pc = (x) => x == null ? "—" : Math.round(x * 100) + "%";
+  $("pw-kpi").innerHTML = [
+    K("إجمالي اللاعبين منذ الإطلاق", n(P?.total), iosSh != null ? `<span>App Store ≈ ${fmt(Math.round(P.total * iosSh))}</span><span>Google Play ≈ ${fmt(Math.round(P.total * (1 - iosSh)))}</span>` : "", `حسابات داخل اللعبة من ${md(first)} · التقسيم بنسبة الأجهزة`),
+    K("تحميلات Google Play", cur.play?.installs || "—", `<span>تقييم ${cur.play?.rating ?? "—"}</span><span>${cur.play?.reviewsLabel || ""} مراجعة</span>`, "رقم المتجر العام · يشمل ما قبل إعادة الإطلاق"),
+    K("ترتيب App Store", cur.ios?.rankStrategy != null ? "#" + cur.ios.rankStrategy + "<small>استراتيجية</small>" : "—", `<span>الألعاب #${cur.ios?.rankGames ?? "—"}</span><span>تقييم ${cur.ios?.rating?.toFixed(2) ?? "—"} · ${fmt(cur.ios?.ratingCount)}</span>`, "السعودية · مجاني · يتحدث كل ساعة"),
+    K("النشطين يومياً / شهرياً", `${n(P?.active24h)}<small>/</small>${n(P?.active30d)}`, `<span>أسبوعياً ${n(P?.active7d)}</span><span>DAU/MAU ${rt?.stickiness ?? "—"}%</span>`, "DAU آخر 24 ساعة · MAU آخر 30 يوم"),
+    K("توزيع الأجهزة", `iOS ${pc(iosSh)}`, pd ? `<span>iOS ${fmt(pd.ios)}</span><span>Android ${fmt(pd.android)}</span>` : "", "أجهزة مسجلة بالإشعارات · iPhone/iPad يحتاج تقارير المتجر", iosSh),
+    K("إجمالي المدفوعات منذ الإطلاق", `${n(allSar)}<small>SAR</small>`, `<span>${fmt(allBuy)} عملية · ${fmt(R?.payingPlayers)} دافع</span><span>ARPPU ${n(rt?.arppu)}</span>`, `App Store ${pc(revIosSh)} · Google Play ${pc(revIosSh == null ? null : 1 - revIosSh)}`, revIosSh),
+  ].join("");
+
+  // Calendar: one cell per day from GROWTH_FROM to the season end.
+  // Big = new players that day (accounts created after install; official store downloads replace it once connected).
+  // Small = players active that day (last live reading of the day).
+  const sgM = Object.fromEntries(sign.map((x) => [x.d, x])), byDate = Object.fromEntries(list.map((s) => [s.date, s]));
+  const dl = (d) => { const a = cur.store?.ios?.byDate?.[d], g = cur.store?.android?.byDate?.[d]; return a != null || g != null ? (a || 0) + (g || 0) : null; };
+  const official = cur.store?.ios?.connected || cur.store?.android?.connected;
+  $("pw-cal-src").textContent = official ? "المصدر: تقارير المتاجر الرسمية" : "المصدر: حسابات جديدة داخل اللعبة";
+  const cal = []; for (let d = GROWTH_FROM; d <= SEASON.end; d = addDays(d, 1)) cal.push(d);
+  $("pw-cal").innerHTML = cal.map((d) => {
+    if (d > today) return `<div class="c f"><span class="d"><span>${md(d)}</span></span></div>`;
+    const f = dl(d) ?? sgM[d]?.players ?? null, s = byDate[d], act = s && !s.game?.stale ? s.game?.players?.active24h : null;
+    const wd = new Intl.DateTimeFormat("ar-SA-u-nu-latn", { weekday: "short", timeZone: "UTC" }).format(new Date(d));
+    return `<div class="c${d === today ? " t" : ""}" title="${d}${d === today ? " · اليوم لم يكتمل" : ""}"><span class="d"><span>${md(d)}</span><span>${d === today ? "اليوم" : wd}</span></span>
+      <b class="${f == null ? "z" : ""}">${f == null ? "—" : fmt(f)}</b><i>${act != null ? "نشط " + cmpct(act) : "—"}</i></div>`;
+  }).join("");
 
   // Partner KPI strip (Power's requested list). All-time = everything the game database holds (it starts with the relaunch).
   const pd = cur.game?.pushDevices, pdT = pd ? (pd.ios || 0) + (pd.android || 0) : 0, iosSh = pdT ? pd.ios / pdT : null;
