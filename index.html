@@ -8,7 +8,7 @@ window.claude = { use: async (n) => n !== "db" ? null : { collection: () => ({ o
       const t = await r.text();
       if (t === last) return;
       const d = JSON.parse(t);
-      if (d.build && d.build !== "e115fe880df5") { location.reload(); return; }
+      if (d.build && d.build !== "9bbab3fc8b0d") { location.reload(); return; }
       last = t;
       cb({ metadata: { fromCache: false }, docs: d.snapshots.map((s) => ({ data: () => s })) });
     } catch (e) { if (!last && err) err({ code: "network" }); }
@@ -141,6 +141,28 @@ body{margin:0;background:var(--night);color:var(--tent);font-family:var(--f-ar);
 .sz-days .panel{display:flex;flex-direction:column;min-height:0}
 .sz-days svg{flex:1;width:100%;min-height:0}
 .sz-days .lg{display:flex;gap:14px;font-size:11px;color:var(--muted)} .sz-days .lg i{display:inline-block;width:10px;height:10px;margin-inline-end:4px;vertical-align:middle}
+.screen[data-screen="power"]{grid-template-rows:auto minmax(0,1fr) 190px}
+.pw-head{display:grid;grid-template-columns:300px repeat(4,minmax(0,1fr));gap:12px}
+.pw-id{border:1px solid rgba(242,166,90,.55);background:linear-gradient(135deg,rgba(242,166,90,.2),rgba(242,166,90,.03));padding:10px 18px;display:flex;flex-direction:column;justify-content:center;gap:4px;color:var(--lantern)}
+.pw-id h2{margin:0;font-family:var(--f-num);font-size:30px;font-weight:700;letter-spacing:.04em;text-shadow:0 0 16px rgba(242,166,90,.45)}
+.pw-id .num{font-size:14px;color:var(--tent)}
+.pw-cols{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:12px;min-height:0}
+.pw-cols .panel,.pw-days .panel{display:flex;flex-direction:column;min-height:0}
+.pw-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:8px;flex:1;min-height:0}
+.pw-g.c2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.pw-t{border:1px solid var(--line);background:rgba(5,11,28,.45);padding:7px 12px;display:flex;flex-direction:column;min-width:0;overflow:hidden}
+.pw-t .l{font-size:12.5px;color:var(--tent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pw-t b{margin-top:auto;font-family:var(--f-num);font-size:32px;font-weight:600;color:var(--lantern);direction:ltr;text-align:right;line-height:1.1;text-shadow:0 0 12px rgba(242,166,90,.3)}
+.pw-t b small{font-size:13px;color:var(--muted);margin-inline-start:4px}
+.pw-t b.off{color:rgba(242,166,90,.3);text-shadow:none}
+.pw-t .cmp{display:flex;gap:8px;align-items:center;justify-content:flex-end;font-size:11.5px;color:var(--moon);min-height:18px;white-space:nowrap}
+.pw-t .base,.pw-id .base{font-size:10.5px;color:rgba(143,163,200,.75);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-top:1px dashed rgba(143,163,200,.2);margin-top:3px;padding-top:2px}
+.pw-id .base{border:0}
+.pw-head .pw-t{border-color:rgba(242,166,90,.35);background:linear-gradient(180deg,rgba(242,166,90,.09),var(--glass));padding:9px 16px}
+.pw-head .pw-t b{font-size:44px}
+.pw-days{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;min-height:0}
+.pw-days svg{flex:1;width:100%;min-height:0}
+.pw-days .lg{display:flex;gap:14px;font-size:11px;color:var(--muted)} .pw-days .lg i{display:inline-block;width:10px;height:10px;margin-inline-end:4px;vertical-align:middle}
 .scrtabs{display:flex;gap:8px;margin-inline:auto}
 .scrtab{all:unset;cursor:pointer;position:relative;display:flex;align-items:center;gap:8px;padding:8px 18px 10px;border:1px solid var(--line);
   color:var(--muted);font-family:var(--f-ar);font-size:15px;font-weight:700;background:rgba(5,11,28,.45);transition:all .25s}
@@ -474,6 +496,7 @@ a.cm:hover .go{opacity:1;color:var(--lantern)}
       <button type="button" class="scrtab" data-k="0" title="الواجهة 1 (اضغط 1)"><span class="k">01</span>التطبيق والمتاجر<i aria-hidden="true"></i></button>
       <button type="button" class="scrtab" data-k="1" title="الواجهة 2 (اضغط 2)"><span class="k">02</span>السوشيل ميديا<i aria-hidden="true"></i></button>
       <button type="button" class="scrtab" data-k="2" title="الواجهة 3 (اضغط 3)"><span class="k">03</span>نسخة الصياهد<i aria-hidden="true"></i></button>
+      <button type="button" class="scrtab" data-k="3" title="الواجهة 4 (اضغط 4)"><span class="k">04</span>One &amp; Power<i aria-hidden="true"></i></button>
     </nav>
     <div class="hstats" style="margin-inline-start:0">
       <div class="hcell"><span>الوقت في الرياض</span><b id="clock">--:--:--</b></div>
@@ -683,6 +706,17 @@ a.cm:hover .go{opacity:1;color:var(--lantern)}
       <div class="panel" style="--i:19"><div class="ph"><h3>الإيراد · يومياً <small class="num">SAR</small></h3><span class="lg"><span><i style="background:#e8c468"></i>النسخة</span><span><i style="background:rgba(143,163,200,.45)"></i>قبلها</span></span></div><svg id="sz-d-rev" preserveAspectRatio="none"></svg></div>
     </div>
   </div>
+  <div class="screen" data-screen="power" data-name="One &amp; Power">
+    <div class="pw-head" id="pw-head"></div>
+    <div class="pw-cols">
+      <div class="panel" style="--i:20"><div class="ph"><h3>داخل اللعبة</h3><span class="tag live">مباشر · كل 10 دقائق</span></div><div class="pw-g" id="pw-game"></div></div>
+      <div class="panel" style="--i:21"><div class="ph"><h3>المتاجر</h3><span class="tag live">كل ساعة</span></div><div class="pw-g c2" id="pw-store"></div></div>
+    </div>
+    <div class="pw-days">
+      <div class="panel" style="--i:22"><div class="ph"><h3>لاعبين جدد · يومياً</h3><span class="lg"><span><i style="background:#f2a65a"></i>النمو من 5/12</span><span><i style="background:rgba(143,163,200,.4)"></i>خط القياس</span><span>- - متوسطه</span></span></div><svg id="pw-d-players" preserveAspectRatio="none"></svg></div>
+      <div class="panel" style="--i:23"><div class="ph"><h3>الإيراد · يومياً <small class="num">SAR</small></h3><span class="lg"><span><i style="background:#f2a65a"></i>النمو من 5/12</span><span><i style="background:rgba(143,163,200,.4)"></i>خط القياس</span><span>- - متوسطه</span></span></div><svg id="pw-d-rev" preserveAspectRatio="none"></svg></div>
+    </div>
+  </div>
   </div>
 
   <!-- BOTTOM -->
@@ -779,7 +813,7 @@ function show(s, k) {
 }
 function restartProg(s) { s.el.classList.remove("run"); void s.el.offsetWidth; if (autoRot && !s.pinned) s.el.classList.add("run"); }
 const screens = [...document.querySelectorAll(".screen")], tabs = [...document.querySelectorAll(".scrtab")];
-let scr = location.hash === "#season" ? 2 : location.hash === "#social" ? 1 : location.hash === "#app" ? 0 : Math.min(keep("sanam.screen") ?? 0, screens.length - 1), hoverScr = false;
+let scr = location.hash === "#power" ? 3 : location.hash === "#season" ? 2 : location.hash === "#social" ? 1 : location.hash === "#app" ? 0 : Math.min(keep("sanam.screen") ?? 0, screens.length - 1), hoverScr = false;
 function paintScreens() {
   screens.forEach((el, k) => { const on = k === scr; el.classList.toggle("on", on); el.inert = !on; el.setAttribute("aria-hidden", String(!on)); });
   tabs.forEach((t, k) => { t.classList.toggle("on", k === scr); t.setAttribute("aria-current", String(k === scr)); });
@@ -815,7 +849,7 @@ function restartRot(reset) {
 tabs.forEach((t) => t.addEventListener("click", () => { showScreen(+t.dataset.k); restartRot(true); }));
 document.getElementById("screens").addEventListener("mouseenter", () => { hoverScr = true; });
 document.getElementById("screens").addEventListener("mouseleave", () => { hoverScr = false; });
-addEventListener("keydown", (e) => { const k = { "1": 0, "2": 1, "3": 2, "١": 0, "٢": 1, "٣": 2 }[e.key]; if (k != null && k < screens.length && !e.ctrlKey && !e.metaKey && !e.altKey) { showScreen(k); restartRot(true); } });
+addEventListener("keydown", (e) => { const k = { "1": 0, "2": 1, "3": 2, "4": 3, "١": 0, "٢": 1, "٣": 2, "٤": 3 }[e.key]; if (k != null && k < screens.length && !e.ctrlKey && !e.metaKey && !e.altKey) { showScreen(k); restartRot(true); } });
 const rotBtn = document.getElementById("rot-btn");
 function rotSync() { rotBtn.setAttribute("aria-pressed", String(autoRot)); document.getElementById("rot-lbl").textContent = autoRot ? `تبديل ${Math.max(1, Math.ceil((ROT_MS - (Date.now() - rotAt)) / 1000))}ث` : "التبديل متوقف"; }
 setInterval(() => { if (autoRot) rotSync(); }, 250);
@@ -1138,6 +1172,93 @@ function renderSeason(list) {
     }).join("");
   };
   bars("sz-d-players", sign, "players"); bars("sz-d-rev", rev, "sar");
+}
+
+// ---------- One & Power: technical growth since GROWTH_FROM, against everything before it as the baseline ----------
+const GROWTH_FROM = "2026-12-05";
+function renderPower(list) {
+  const today = riyadhDate(), cur = list[list.length - 1];
+  const bStart = RELAUNCH.date, bEnd = addDays(GROWTH_FROM, -1), gEnd = addDays(today, -1);  // growth averages use full days only
+  const days = (a, b) => Math.max(0, Math.round((Date.parse(b) - Date.parse(a)) / 864e5) + 1);
+  const byDay = (get) => { const m = {}; for (const s of list) for (const x of get(s) || []) m[x.d] = x; return m; };
+  const sign = Object.values(byDay((s) => s.game?.signupsByDay)), rev = Object.values(byDay((s) => s.game?.revenue?.byDay));
+  const rows = (arr, a, b) => arr.filter((x) => x.d >= a && x.d <= b);
+  const tot = (arr, k, a, b) => rows(arr, a, b).reduce((t, x) => t + (x[k] || 0), 0);
+  const avg = (arr, k, a, b) => { const r = rows(arr, a, b); return r.length ? tot(arr, k, a, b) / r.length : null; };
+  const mx = (arr, k, a, b) => rows(arr, a, b).reduce((m, x) => (m == null || x[k] > m[k] ? x : m), null);
+  // Per-day readings from the daily snapshots (live game numbers, failed days skipped).
+  const snap = (a, b, f) => list.filter((s) => s.date >= a && s.date <= b && !s.game?.stale).map((s) => { try { return { d: s.date, v: f(s) }; } catch { return null; } }).filter((x) => x && x.v != null);
+  const sAvg = (a, b, f) => { const r = snap(a, b, f); return r.length ? { v: r.reduce((t, x) => t + x.v, 0) / r.length, n: r.length } : null; };
+  const sMax = (a, b, f) => { const r = snap(a, b, f); return r.length ? r.reduce((m, x) => x.v > m.v ? x : m) : null; };
+  const atEnd = (d, f) => { const r = snap("0000", d, f); return r.length ? r[r.length - 1] : null; };
+  const gDays = Math.max(1, days(GROWTH_FROM, gEnd)), bDays = days(bStart, bEnd);
+
+  const G = {
+    sar: tot(rev, "sar", GROWTH_FROM, today), buy: tot(rev, "purchases", GROWTH_FROM, today), pl: tot(sign, "players", GROWTH_FROM, today), on: tot(sign, "onboarded", GROWTH_FROM, today),
+    sarD: avg(rev, "sar", GROWTH_FROM, gEnd), plD: avg(sign, "players", GROWTH_FROM, gEnd), buyD: avg(rev, "purchases", GROWTH_FROM, gEnd),
+    bestRev: mx(rev, "sar", GROWTH_FROM, today), bestSign: mx(sign, "players", GROWTH_FROM, today),
+    dau: sAvg(GROWTH_FROM, today, (s) => s.game.players.active24h), dauMax: sMax(GROWTH_FROM, today, (s) => s.peaks?.dau ?? s.game.players.active24h),
+    online: sMax(GROWTH_FROM, today, (s) => s.peaks?.online), sup: sAvg(GROWTH_FROM, today, (s) => s.game.game.supportNew24h),
+    rank: sAvg(GROWTH_FROM, today, (s) => s.ios.rankStrategy), rankBest: list.filter((s) => s.date >= GROWTH_FROM).map((s) => s.peaks?.rankBest ?? s.ios?.rankStrategy).filter((x) => x != null),
+  };
+  const B = {
+    sar: tot(rev, "sar", bStart, bEnd), buy: tot(rev, "purchases", bStart, bEnd), pl: tot(sign, "players", bStart, bEnd), on: tot(sign, "onboarded", bStart, bEnd),
+    sarD: avg(rev, "sar", bStart, bEnd), plD: avg(sign, "players", bStart, bEnd), buyD: avg(rev, "purchases", bStart, bEnd),
+    bestRev: mx(rev, "sar", bStart, bEnd), bestSign: mx(sign, "players", bStart, bEnd),
+    dau: sAvg(bStart, bEnd, (s) => s.game.players.active24h), dauMax: sMax(bStart, bEnd, (s) => s.game.players.active24h),
+    sup: sAvg(bStart, bEnd, (s) => s.game.game.supportNew24h),
+    rank: sAvg(bStart, bEnd, (s) => s.ios.rankStrategy), rankBest: list.filter((s) => s.date >= bStart && s.date <= bEnd).map((s) => s.ios?.rankStrategy).filter((x) => x != null),
+  };
+  const P = cur.game?.players, R = cur.game?.revenue, rt = cur.game?.rates;
+  const pay0 = atEnd(bEnd, (s) => s.game.revenue.payingPlayers), tot0 = atEnd(bEnd, (s) => s.game.players.total);
+  const ios0 = atEnd(bEnd, (s) => s.ios.ratingCount), rate0 = atEnd(bEnd, (s) => s.game.rates.paying);
+  const pct = (a, b, inv) => { if (a == null || b == null || b <= 0) return ""; const up = inv ? a <= b : a >= b; return `<span class="delta ${up ? "up" : "down"}">${a >= b ? "▲ +" : "▼ "}${Math.round((a - b) / b * 100)}%</span>`; };
+  const n = (v, f = fmt) => v == null ? "—" : f(Math.round(v));
+  // Tile: growth number big, baseline in small type underneath.
+  const T = (l, g, b, o = {}) => `<div class="pw-t${o.hi ? " hi" : ""}"><span class="l">${l}</span><b class="${g == null || g === "—" ? "off" : ""}">${g ?? "—"}${o.u ? `<small>${o.u}</small>` : ""}</b>
+    <span class="cmp">${o.chip ?? ""}${o.note ? `<span class="num">${o.note}</span>` : ""}</span><span class="base">خط القياس <span class="num">${b ?? "—"}</span>${o.bn ? ` · ${o.bn}` : ""}</span></div>`;
+  const rb = (a) => a.length ? "#" + Math.min(...a) : "—";
+
+  $("pw-head").innerHTML = `<div class="pw-id"><h2>One &amp; Power</h2><span class="num">النمو من ${md(GROWTH_FROM)} · يوم ${days(GROWTH_FROM, today)}</span><span class="base">خط القياس: ${md(bStart)} → ${md(bEnd)} (${bDays} يوم)</span></div>
+    ${T("الإيراد منذ 5/12", n(G.sar), n(B.sar), { u: "SAR", hi: 1, chip: pct(G.sarD, B.sarD), note: `يومياً ${n(G.sarD)}`, bn: `يومياً ${n(B.sarD)}` })}
+    ${T("لاعبين جدد منذ 5/12", n(G.pl), n(B.pl), { hi: 1, chip: pct(G.plD, B.plD), note: `يومياً ${n(G.plD)}`, bn: `يومياً ${n(B.plD)}` })}
+    ${T("متوسط النشطين يومياً", n(G.dau?.v), n(B.dau?.v), { hi: 1, chip: pct(G.dau?.v, B.dau?.v), bn: B.dau ? `${B.dau.n} أيام قراءة` : "" })}
+    ${T("عمليات شراء منذ 5/12", n(G.buy), n(B.buy), { hi: 1, chip: pct(G.buyD, B.buyD), note: `يومياً ${n(G.buyD)}`, bn: `يومياً ${n(B.buyD)}` })}`;
+  $("pw-game").innerHTML = [
+    T("إجمالي اللاعبين الحين", n(P?.total), n(tot0?.v), { chip: tot0 && P ? `<span class="delta up">▲ +${fmt(P.total - tot0.v)}</span>` : "", bn: tot0 ? md(tot0.d) : "" }),
+    T("أنهوا التعليم", n(G.on), n(B.on), { note: G.pl ? (G.on / G.pl * 100).toFixed(1) + "%" : "", bn: B.pl ? (B.on / B.pl * 100).toFixed(1) + "%" : "" }),
+    T("دافعين جدد", pay0 && R ? plus(R.payingPlayers - pay0.v) : null, pay0 ? fmt(pay0.v) + " دافع" : null, { note: R ? `الحين ${fmt(R.payingPlayers)}` : "" }),
+    T("نسبة الدافعين", rt?.paying != null ? rt.paying + "%" : null, rate0 ? rate0.v + "%" : null, { chip: pct(rt?.paying, rate0?.v) }),
+    T("أعلى نشطين في يوم", n(G.dauMax?.v), n(B.dauMax?.v), { chip: pct(G.dauMax?.v, B.dauMax?.v), note: G.dauMax ? md(G.dauMax.d) : "" }),
+    T("ذروة المتصلين", n(G.online?.v), null, { note: G.online ? md(G.online.d) : "", bn: "ما كانت تُقاس" }),
+    T("أفضل يوم إيراد", n(G.bestRev?.sar), n(B.bestRev?.sar), { u: "SAR", chip: pct(G.bestRev?.sar, B.bestRev?.sar), note: G.bestRev ? md(G.bestRev.d) : "", bn: B.bestRev ? md(B.bestRev.d) : "" }),
+    T("أفضل يوم تسجيل", n(G.bestSign?.players), n(B.bestSign?.players), { chip: pct(G.bestSign?.players, B.bestSign?.players), note: G.bestSign ? md(G.bestSign.d) : "", bn: B.bestSign ? md(B.bestSign.d) : "" }),
+    T("تذاكر دعم يومياً", n(G.sup?.v), n(B.sup?.v), { chip: pct(G.sup?.v, B.sup?.v, true), bn: B.sup ? `${B.sup.n} أيام قراءة` : "" }),
+  ].join("");
+  $("pw-store").innerHTML = [
+    T("ترتيب الاستراتيجية الحين", cur.ios?.rankStrategy != null ? "#" + cur.ios.rankStrategy : null, B.rank ? "#" + Math.round(B.rank.v) + " متوسط" : null),
+    T("أفضل ترتيب", rb(G.rankBest), rb(B.rankBest)),
+    T("متوسط الترتيب", G.rank ? "#" + Math.round(G.rank.v) : null, B.rank ? "#" + Math.round(B.rank.v) : null),
+    T("تقييمات App Store جديدة", ios0 && cur.ios?.ratingCount != null ? plus(cur.ios.ratingCount - ios0.v) : null, ios0 ? fmt(ios0.v) + " تقييم" : null),
+    T("تقييم App Store", cur.ios?.rating?.toFixed(2), atEnd(bEnd, (s) => s.ios.rating)?.v?.toFixed(2)),
+    T("تقييم Google Play", cur.play?.rating, atEnd(bEnd, (s) => s.play.rating)?.v),
+  ].join("");
+  // Daily bars: baseline days dim, growth days bright, dashed line at GROWTH_FROM.
+  const axis = []; for (let d = bStart; d <= today; d = addDays(d, 1)) axis.push(d);
+  const bars = (id, arr, k) => {
+    const m = Object.fromEntries(arr.map((x) => [x.d, x])), el = $(id), w = 900, h = 120;
+    const v = axis.map((d) => m[d] ? m[d][k] || 0 : null), top = Math.max(1, ...v.filter((x) => x != null)), bw = w / axis.length;
+    const bAvg = k === "sar" ? B.sarD : B.plD, ya = bAvg ? h - bAvg / top * (h - 14) : null;
+    el.setAttribute("viewBox", `0 0 ${w} ${h + 16}`);
+    el.innerHTML = axis.map((d, i) => {
+      const x = w - (i + 1) * bw, y = v[i] == null ? h : h - v[i] / top * (h - 14), g = d >= GROWTH_FROM;
+      return `<rect x="${x + 1}" y="${y}" width="${Math.max(1, bw - 2)}" height="${h - y}" fill="${g ? "#f2a65a" : "rgba(143,163,200,.4)"}"><title>${d}: ${v[i] == null ? "—" : fmt(Math.round(v[i]))}</title></rect>` +
+        (v[i] != null && v[i] === top ? `<text x="${x + bw / 2}" y="${y - 3}" fill="#f2a65a" font-size="10" text-anchor="middle" font-family="Chakra Petch">${cmpct(Math.round(v[i]))}</text>` : "") +
+        (d === GROWTH_FROM ? `<line x1="${x + bw}" x2="${x + bw}" y1="0" y2="${h}" stroke="#f2a65a" stroke-dasharray="3 3"/>` : "") +
+        (i % 5 === 0 ? `<text x="${x + bw / 2}" y="${h + 12}" fill="#8fa3c8" font-size="9" text-anchor="middle" font-family="Chakra Petch">${md(d)}</text>` : "");
+    }).join("") + (ya != null ? `<line x1="0" x2="${w}" y1="${ya}" y2="${ya}" stroke="rgba(220,232,255,.45)" stroke-dasharray="6 4"/><text x="4" y="${ya - 3}" fill="#8fa3c8" font-size="9" font-family="Chakra Petch">${cmpct(Math.round(bAvg))}</text>` : "");
+  };
+  bars("pw-d-rev", rev, "sar"); bars("pw-d-players", sign, "players");
 }
 
 function renderSocial(list, isLive, stale) {
@@ -1578,6 +1699,7 @@ function render(snaps) {
 
   renderSocial(list, isLive, stale);
   renderSeason(list);
+  renderPower(list);
   renderCampaigns(cur);
   renderPromos(cur);
   renderGame(list);
