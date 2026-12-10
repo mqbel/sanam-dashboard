@@ -8,7 +8,7 @@ window.claude = { use: async (n) => n !== "db" ? null : { collection: () => ({ o
       const t = await r.text();
       if (t === last) return;
       const d = JSON.parse(t);
-      if (d.build && d.build !== "789cd985f1d9") { location.reload(); return; }
+      if (d.build && d.build !== "2f4c32105bb8") { location.reload(); return; }
       last = t;
       cb({ metadata: { fromCache: false }, docs: d.snapshots.map((s) => ({ data: () => s })) });
     } catch (e) { if (!last && err) err({ code: "network" }); }
@@ -141,7 +141,16 @@ body{margin:0;background:var(--night);color:var(--tent);font-family:var(--f-ar);
 .sz-days .panel{display:flex;flex-direction:column;min-height:0}
 .sz-days svg{flex:1;width:100%;min-height:0}
 .sz-days .lg{display:flex;gap:14px;font-size:11px;color:var(--muted)} .sz-days .lg i{display:inline-block;width:10px;height:10px;margin-inline-end:4px;vertical-align:middle}
-.screen[data-screen="power"]{grid-template-rows:auto minmax(0,1fr) 150px 176px}
+.screen[data-screen="power"]{grid-template-rows:auto auto minmax(0,1fr) 128px 168px}
+.pw-kpi{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.pw-k{border:1px solid rgba(116,200,255,.35);background:linear-gradient(180deg,rgba(116,200,255,.08),var(--glass));padding:6px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.pw-k .l{font-size:12px;color:var(--tent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pw-k b{font-family:var(--f-num);font-size:28px;font-weight:600;color:#cfe8ff;direction:ltr;text-align:right;line-height:1.1}
+.pw-k b small{font-size:12px;color:var(--muted);margin-inline-start:4px}
+.pw-k .s{display:flex;justify-content:space-between;gap:6px;font-size:11px;color:var(--moon);white-space:nowrap}
+.pw-k .s span{font-family:var(--f-num)}
+.pw-k .bar{display:flex;height:5px;margin-top:3px;background:rgba(143,163,200,.2)} .pw-k .bar i{display:block;background:#74c8ff} .pw-k .bar i+i{background:#9be27a}
+.pw-k .n{font-size:10px;color:rgba(143,163,200,.75);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pw-cal{display:flex;flex-direction:column;min-height:0}
 .pw-cal .grid{display:grid;grid-template-columns:repeat(18,minmax(0,1fr));gap:5px;flex:1;min-height:0}
 .pw-cal .c{border:1px solid var(--line);background:rgba(5,11,28,.45);padding:3px 6px;display:flex;flex-direction:column;justify-content:space-between;min-width:0;font-size:10px;color:var(--muted)}
@@ -159,7 +168,8 @@ body{margin:0;background:var(--night);color:var(--tent);font-family:var(--f-ar);
 .pw-cols{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:12px;min-height:0}
 .pw-cols .panel,.pw-days .panel{display:flex;flex-direction:column;min-height:0}
 .pw-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:8px;flex:1;min-height:0}
-.pw-g.c2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.pw-g.c6{grid-template-columns:repeat(6,minmax(0,1fr))}
+.pw-grow{display:flex;flex-direction:column;min-height:0}
 .pw-t{border:1px solid var(--line);background:rgba(5,11,28,.45);padding:5px 12px;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"l l" "c b" "s s";align-items:end;column-gap:8px;min-width:0;overflow:hidden}
 .pw-t .l{grid-area:l} .pw-t b{grid-area:b} .pw-t .cmp{grid-area:c;align-self:end;padding-bottom:4px} .pw-t .base{grid-area:s}
 .pw-t .l{font-size:12.5px;color:var(--tent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -719,10 +729,8 @@ a.cm:hover .go{opacity:1;color:var(--lantern)}
   </div>
   <div class="screen" data-screen="power" data-name="One &amp; Power">
     <div class="pw-head" id="pw-head"></div>
-    <div class="pw-cols">
-      <div class="panel" style="--i:20"><div class="ph"><h3>داخل اللعبة</h3><span class="tag live">مباشر · كل 10 دقائق</span></div><div class="pw-g" id="pw-game"></div></div>
-      <div class="panel" style="--i:21"><div class="ph"><h3>المتاجر</h3><span class="tag live">كل ساعة</span></div><div class="pw-g c2" id="pw-store"></div></div>
-    </div>
+    <div class="pw-kpi" id="pw-kpi"></div>
+    <div class="panel pw-grow" style="--i:20"><div class="ph"><h3>مؤشرات نمو اللاعبين</h3><span class="tag live">مباشر · كل 10 دقائق</span></div><div class="pw-g c6" id="pw-game"></div></div>
     <div class="pw-days">
       <div class="panel" style="--i:22"><div class="ph"><h3>لاعبين جدد · يومياً</h3><span class="lg"><span><i style="background:#f2a65a"></i>النمو من 5/12</span><span><i style="background:rgba(143,163,200,.4)"></i>خط القياس</span><span>- - متوسطه</span></span></div><svg id="pw-d-players" preserveAspectRatio="none"></svg></div>
       <div class="panel" style="--i:23"><div class="ph"><h3>الإيراد · يومياً <small class="num">SAR</small></h3><span class="lg"><span><i style="background:#f2a65a"></i>النمو من 5/12</span><span><i style="background:rgba(143,163,200,.4)"></i>خط القياس</span><span>- - متوسطه</span></span></div><svg id="pw-d-rev" preserveAspectRatio="none"></svg></div>
@@ -1236,24 +1244,27 @@ function renderPower(list) {
     ${T("لاعبين جدد منذ 5/12", n(G.pl), n(B.pl), { hi: 1, chip: pct(G.plD, B.plD), note: `يومياً ${n(G.plD)}`, bn: `يومياً ${n(B.plD)}` })}
     ${T("متوسط النشطين يومياً", n(G.dau?.v), n(B.dau?.v), { hi: 1, chip: pct(G.dau?.v, B.dau?.v), bn: B.dau ? `${B.dau.n} أيام قراءة` : "" })}
     ${T("عمليات شراء منذ 5/12", n(G.buy), n(B.buy), { hi: 1, chip: pct(G.buyD, B.buyD), note: `يومياً ${n(G.buyD)}`, bn: `يومياً ${n(B.buyD)}` })}`;
+  // Player growth indicators (what a marketing partner reads): acquisition, activation, retention, conversion.
+  const wk = (end) => tot(sign, "players", addDays(end, -6), end);
+  const w1 = wk(gEnd), w0 = wk(addDays(gEnd, -7));
+  const lv = cur.game?.levels, lvT = lv ? lv.reduce((t, x) => t + x.players, 0) : 0, past1 = lvT ? 1 - (lv.find((x) => x.bucket === "1")?.players || 0) / lvT : null;
+  const at = (f) => atEnd(bEnd, f)?.v;
+  const lv0 = atEnd(bEnd, (s) => { const l = s.game.levels; const t = l.reduce((a, x) => a + x.players, 0); return t ? 1 - (l.find((x) => x.bucket === "1")?.players || 0) / t : null; })?.v;
+  const ret = P?.total ? P.active7d / P.total : null, ret0 = at((s) => s.game.players.active7d / s.game.players.total);
+  const pp = (x, d = 1) => x == null ? null : (x * 100).toFixed(d) + "%";
   $("pw-game").innerHTML = [
-    T("إجمالي اللاعبين الحين", n(P?.total), n(tot0?.v), { chip: tot0 && P ? `<span class="delta up">▲ +${fmt(P.total - tot0.v)}</span>` : "", bn: tot0 ? md(tot0.d) : "" }),
-    T("أنهوا التعليم", n(G.on), n(B.on), { note: G.pl ? (G.on / G.pl * 100).toFixed(1) + "%" : "", bn: B.pl ? (B.on / B.pl * 100).toFixed(1) + "%" : "" }),
-    T("دافعين جدد", pay0 && R ? plus(R.payingPlayers - pay0.v) : null, pay0 ? fmt(pay0.v) + " دافع" : null, { note: R ? `الحين ${fmt(R.payingPlayers)}` : "" }),
-    T("نسبة الدافعين", rt?.paying != null ? rt.paying + "%" : null, rate0 ? rate0.v + "%" : null, { chip: pct(rt?.paying, rate0?.v) }),
+    T("لاعبين جدد آخر 7 أيام", n(w1), n(w0) + " الأسبوع اللي قبله", { chip: pct(w1, w0), note: `${md(addDays(gEnd, -6))}–${md(gEnd)}` }),
+    T("إجمالي اللاعبين", n(P?.total), n(tot0?.v), { chip: pct(P?.total, tot0?.v), bn: tot0 ? md(tot0.d) : "" }),
+    T("نشطين أسبوعياً", n(P?.active7d), n(at((s) => s.game.players.active7d)), { chip: pct(P?.active7d, at((s) => s.game.players.active7d)) }),
     T("أعلى نشطين في يوم", n(G.dauMax?.v), n(B.dauMax?.v), { chip: pct(G.dauMax?.v, B.dauMax?.v), note: G.dauMax ? md(G.dauMax.d) : "" }),
-    T("ذروة المتصلين", n(G.online?.v), null, { note: G.online ? md(G.online.d) : "", bn: "ما كانت تُقاس" }),
-    T("أفضل يوم إيراد", n(G.bestRev?.sar), n(B.bestRev?.sar), { u: "SAR", chip: pct(G.bestRev?.sar, B.bestRev?.sar), note: G.bestRev ? md(G.bestRev.d) : "", bn: B.bestRev ? md(B.bestRev.d) : "" }),
-    T("أفضل يوم تسجيل", n(G.bestSign?.players), n(B.bestSign?.players), { chip: pct(G.bestSign?.players, B.bestSign?.players), note: G.bestSign ? md(G.bestSign.d) : "", bn: B.bestSign ? md(B.bestSign.d) : "" }),
-    T("تذاكر دعم يومياً", n(G.sup?.v), n(B.sup?.v), { chip: pct(G.sup?.v, B.sup?.v, true), bn: B.sup ? `${B.sup.n} أيام قراءة` : "" }),
-  ].join("");
-  $("pw-store").innerHTML = [
-    T("ترتيب الاستراتيجية الحين", cur.ios?.rankStrategy != null ? "#" + cur.ios.rankStrategy : null, B.rank ? "#" + Math.round(B.rank.v) + " متوسط" : null),
-    T("أفضل ترتيب", rb(G.rankBest), rb(B.rankBest)),
-    T("متوسط الترتيب", G.rank ? "#" + Math.round(G.rank.v) : null, B.rank ? "#" + Math.round(B.rank.v) : null),
-    T("تقييمات App Store جديدة", ios0 && cur.ios?.ratingCount != null ? plus(cur.ios.ratingCount - ios0.v) : null, ios0 ? fmt(ios0.v) + " تقييم" : null),
-    T("تقييم App Store", cur.ios?.rating?.toFixed(2), atEnd(bEnd, (s) => s.ios.rating)?.v?.toFixed(2)),
-    T("تقييم Google Play", cur.play?.rating, atEnd(bEnd, (s) => s.play.rating)?.v),
+    T("ذروة المتصلين بنفس اللحظة", n(G.online?.v), null, { note: G.online ? md(G.online.d) : "", bn: "ما كانت تُقاس" }),
+    T("دافعين جدد منذ 5/12", pay0 && R ? plus(R.payingPlayers - pay0.v) : null, pay0 ? fmt(pay0.v) + " دافع" : null, { note: R ? `الحين ${fmt(R.payingPlayers)}` : "" }),
+    T("التفعيل: أنهوا التعليم", G.pl ? pp(G.on / G.pl) : null, B.pl ? pp(B.on / B.pl) : null, { chip: G.pl && B.pl ? pct(G.on / G.pl, B.on / B.pl) : "", note: `${fmt(G.on)} لاعب` }),
+    T("التسجيل: حساب مسجل", rt?.registered != null ? rt.registered + "%" : null, at((s) => s.game.rates.registered) != null ? at((s) => s.game.rates.registered) + "%" : null, { note: P ? `${fmt(P.registered)} مسجل · ${fmt(P.guests)} ضيف` : "" }),
+    T("تجاوزوا المستوى الأول", pp(past1, 0), pp(lv0, 0), { chip: pct(past1, lv0) }),
+    T("رجعوا يلعبون هالأسبوع", pp(ret, 0), pp(ret0, 0), { note: "نشط 7 أيام ÷ الإجمالي" }),
+    T("الثبات DAU/MAU", rt?.stickiness != null ? rt.stickiness + "%" : null, at((s) => s.game.rates.stickiness) != null ? at((s) => s.game.rates.stickiness) + "%" : null, { chip: pct(rt?.stickiness, at((s) => s.game.rates.stickiness)) }),
+    T("التحويل للدفع", rt?.paying != null ? rt.paying + "%" : null, rate0 ? rate0.v + "%" : null, { chip: pct(rt?.paying, rate0?.v), note: `ARPPU ${n(rt?.arppu)} SAR` }),
   ].join("");
   // Daily bars: baseline days dim, growth days bright, dashed line at GROWTH_FROM.
   const axis = []; for (let d = bStart; d <= today; d = addDays(d, 1)) axis.push(d);
@@ -1271,6 +1282,22 @@ function renderPower(list) {
     }).join("") + (ya != null ? `<line x1="0" x2="${w}" y1="${ya}" y2="${ya}" stroke="rgba(220,232,255,.45)" stroke-dasharray="6 4"/><text x="4" y="${ya - 3}" fill="#8fa3c8" font-size="9" font-family="Chakra Petch">${cmpct(Math.round(bAvg))}</text>` : "");
   };
   bars("pw-d-rev", rev, "sar"); bars("pw-d-players", sign, "players");
+
+  // Partner KPI strip (Power's requested list). All-time = everything the game database holds (it starts with the relaunch).
+  const pd = cur.game?.pushDevices, pdT = pd ? (pd.ios || 0) + (pd.android || 0) : 0, iosSh = pdT ? pd.ios / pdT : null;
+  const bp = R?.byPlatform, bpT = bp ? (bp.ios?.sar || 0) + (bp.android?.sar || 0) : 0, revIosSh = bpT ? bp.ios.sar / bpT : null;
+  const allSar = rev.reduce((t, x) => t + (x.sar || 0), 0), allBuy = rev.reduce((t, x) => t + (x.purchases || 0), 0);
+  const first = [...sign.map((x) => x.d), ...rev.map((x) => x.d)].sort()[0];
+  const K = (l, v, sub, note, bar) => `<div class="pw-k"><span class="l">${l}</span><b>${v}</b>${sub ? `<span class="s">${sub}</span>` : ""}${bar != null ? `<span class="bar"><i style="width:${(bar * 100).toFixed(1)}%"></i><i style="flex:1"></i></span>` : ""}${note ? `<span class="n">${note}</span>` : ""}</div>`;
+  const pc = (x) => x == null ? "—" : Math.round(x * 100) + "%";
+  $("pw-kpi").innerHTML = [
+    K("إجمالي اللاعبين منذ الإطلاق", n(P?.total), iosSh != null ? `<span>App Store ≈ ${fmt(Math.round(P.total * iosSh))}</span><span>Google Play ≈ ${fmt(Math.round(P.total * (1 - iosSh)))}</span>` : "", `حسابات داخل اللعبة من ${md(first)} · التقسيم بنسبة الأجهزة`),
+    K("تحميلات Google Play", cur.play?.installs || "—", `<span>تقييم ${cur.play?.rating ?? "—"}</span><span>${cur.play?.reviewsLabel || ""} مراجعة</span>`, "رقم المتجر العام · يشمل ما قبل إعادة الإطلاق"),
+    K("ترتيب App Store", cur.ios?.rankStrategy != null ? "#" + cur.ios.rankStrategy + "<small>استراتيجية</small>" : "—", `<span>الألعاب #${cur.ios?.rankGames ?? "—"}</span><span>تقييم ${cur.ios?.rating?.toFixed(2) ?? "—"} · ${fmt(cur.ios?.ratingCount)}</span>`, "السعودية · مجاني · يتحدث كل ساعة"),
+    K("النشطين يومياً / شهرياً", `${n(P?.active24h)}<small>/</small>${n(P?.active30d)}`, `<span>أسبوعياً ${n(P?.active7d)}</span><span>DAU/MAU ${rt?.stickiness ?? "—"}%</span>`, "DAU آخر 24 ساعة · MAU آخر 30 يوم"),
+    K("توزيع الأجهزة", `iOS ${pc(iosSh)}`, pd ? `<span>iOS ${fmt(pd.ios)}</span><span>Android ${fmt(pd.android)}</span>` : "", "أجهزة مسجلة بالإشعارات · iPhone/iPad يحتاج تقارير المتجر", iosSh),
+    K("إجمالي المدفوعات منذ الإطلاق", `${n(allSar)}<small>SAR</small>`, `<span>${fmt(allBuy)} عملية · ${fmt(R?.payingPlayers)} دافع</span><span>ARPPU ${n(rt?.arppu)}</span>`, `App Store ${pc(revIosSh)} · Google Play ${pc(revIosSh == null ? null : 1 - revIosSh)}`, revIosSh),
+  ].join("");
 
   // Calendar: one cell per day from GROWTH_FROM to the season end.
   // New followers = last reading of the day minus the last reading of the day before, summed over platforms.
