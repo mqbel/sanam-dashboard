@@ -8,7 +8,7 @@ window.claude = { use: async (n) => n !== "db" ? null : { collection: () => ({ o
       const t = await r.text();
       if (t === last) return;
       const d = JSON.parse(t);
-      if (d.build && d.build !== "119d5d60ed07") { location.reload(); return; }
+      if (d.build && d.build !== "ad1bdfe596d8") { location.reload(); return; }
       last = t;
       cb({ metadata: { fromCache: false }, docs: d.snapshots.map((s) => ({ data: () => s })) });
     } catch (e) { if (!last && err) err({ code: "network" }); }
@@ -1313,46 +1313,6 @@ function renderPower(list) {
     const wd = new Intl.DateTimeFormat("ar-SA-u-nu-latn", { weekday: "short", timeZone: "UTC" }).format(new Date(d));
     return `<div class="c${d === today ? " t" : ""}" title="${d}${d === today ? " · اليوم لم يكتمل" : ""}"><span class="d"><span>${md(d)}</span><span>${d === today ? "اليوم" : wd}</span></span>
       <b class="${f == null ? "z" : ""}">${f == null ? "—" : fmt(f)}</b><i>${act != null ? "نشط " + cmpct(act) : "—"}</i></div>`;
-  }).join("");
-
-  // Partner KPI strip (Power's requested list). All-time = everything the game database holds (it starts with the relaunch).
-  const pd = cur.game?.pushDevices, pdT = pd ? (pd.ios || 0) + (pd.android || 0) : 0, iosSh = pdT ? pd.ios / pdT : null;
-  const bp = R?.byPlatform, bpT = bp ? (bp.ios?.sar || 0) + (bp.android?.sar || 0) : 0, revIosSh = bpT ? bp.ios.sar / bpT : null;
-  const allSar = rev.reduce((t, x) => t + (x.sar || 0), 0), allBuy = rev.reduce((t, x) => t + (x.purchases || 0), 0);
-  const first = [...sign.map((x) => x.d), ...rev.map((x) => x.d)].sort()[0];
-  const K = (l, v, sub, note, bar) => `<div class="pw-k"><span class="l">${l}</span><b>${v}</b>${sub ? `<span class="s">${sub}</span>` : ""}${bar != null ? `<span class="bar"><i style="width:${(bar * 100).toFixed(1)}%"></i><i style="flex:1"></i></span>` : ""}${note ? `<span class="n">${note}</span>` : ""}</div>`;
-  const pc = (x) => x == null ? "—" : Math.round(x * 100) + "%";
-  $("pw-kpi").innerHTML = [
-    K("إجمالي اللاعبين منذ الإطلاق", n(P?.total), iosSh != null ? `<span>App Store ≈ ${fmt(Math.round(P.total * iosSh))}</span><span>Google Play ≈ ${fmt(Math.round(P.total * (1 - iosSh)))}</span>` : "", `حسابات داخل اللعبة من ${md(first)} · التقسيم بنسبة الأجهزة`),
-    K("تحميلات Google Play", cur.play?.installs || "—", `<span>تقييم ${cur.play?.rating ?? "—"}</span><span>${cur.play?.reviewsLabel || ""} مراجعة</span>`, "رقم المتجر العام · يشمل ما قبل إعادة الإطلاق"),
-    K("ترتيب App Store", cur.ios?.rankStrategy != null ? "#" + cur.ios.rankStrategy + "<small>استراتيجية</small>" : "—", `<span>الألعاب #${cur.ios?.rankGames ?? "—"}</span><span>تقييم ${cur.ios?.rating?.toFixed(2) ?? "—"} · ${fmt(cur.ios?.ratingCount)}</span>`, "السعودية · مجاني · يتحدث كل ساعة"),
-    K("النشطين يومياً / شهرياً", `${n(P?.active24h)}<small>/</small>${n(P?.active30d)}`, `<span>أسبوعياً ${n(P?.active7d)}</span><span>DAU/MAU ${rt?.stickiness ?? "—"}%</span>`, "DAU آخر 24 ساعة · MAU آخر 30 يوم"),
-    K("توزيع الأجهزة", `iOS ${pc(iosSh)}`, pd ? `<span>iOS ${fmt(pd.ios)}</span><span>Android ${fmt(pd.android)}</span>` : "", "أجهزة مسجلة بالإشعارات · iPhone/iPad يحتاج تقارير المتجر", iosSh),
-    K("إجمالي المدفوعات منذ الإطلاق", `${n(allSar)}<small>SAR</small>`, `<span>${fmt(allBuy)} عملية · ${fmt(R?.payingPlayers)} دافع</span><span>ARPPU ${n(rt?.arppu)}</span>`, `App Store ${pc(revIosSh)} · Google Play ${pc(revIosSh == null ? null : 1 - revIosSh)}`, revIosSh),
-  ].join("");
-
-  // Calendar: one cell per day from GROWTH_FROM to the season end.
-  // New followers = last reading of the day minus the last reading of the day before, summed over platforms.
-  // Interactions = likes + replies + shares on posts published that day (latest metrics seen per post).
-  const plats = ["x", "tiktok", "instagram"], byDate = Object.fromEntries(list.map((s) => [s.date, s]));
-  const fol = (d, k) => { const s = byDate[d]; const v = s?.social?.[k] && !s.social[k].stale ? s.social[k].followers : null; return v > 0 ? v : null; };
-  // Last reading before a day (skips days where the source failed); gap > 1 day is flagged.
-  const before = (d, k) => { for (let i = 1; i <= 7; i++) { const v = fol(addDays(d, -i), k); if (v != null) return { v, gap: i }; } return null; };
-  const posts = {};
-  for (const s of list) for (const k of plats) { const r = s.replies?.[k]; if (r?.connected) for (const x of r.recent || []) posts[k + x.id] = x; }
-  const inter = {};
-  for (const x of Object.values(posts)) inter[x.date] = (inter[x.date] || 0) + (x.likes || 0) + (x.comments || 0) + (x.shares || 0);
-  const linked = plats.filter((k) => cur.replies?.[k]?.connected);
-  $("pw-cal-src").textContent = `التفاعل من: ${linked.map((k) => ({ x: "X", tiktok: "TikTok", instagram: "Instagram" })[k]).join(" · ") || "—"}`;
-  const cal = []; for (let d = GROWTH_FROM; d <= SEASON.end; d = addDays(d, 1)) cal.push(d);
-  $("pw-cal").innerHTML = cal.map((d) => {
-    if (d > today) return `<div class="c f"><span class="d"><span>${md(d)}</span></span></div>`;
-    let gap = false;
-    const parts = plats.map((k) => { const a = fol(d, k), p = before(d, k); if (a == null || !p) return null; if (p.gap > 1) gap = true; return a - p.v; }).filter((x) => x != null);
-    const f = parts.length ? parts.reduce((a, b) => a + b, 0) : null, it = inter[d];
-    const wd = new Intl.DateTimeFormat("ar-SA-u-nu-latn", { weekday: "short", timeZone: "UTC" }).format(new Date(d));
-    return `<div class="c${d === today ? " t" : ""}" title="${d}${parts.length < plats.length ? " · بعض المنصات بدون قراءة" : ""}${gap ? " · يشمل يوم بدون قراءة قبله" : ""}"><span class="d"><span>${md(d)}</span><span>${d === today ? "اليوم" : wd}</span></span>
-      <b class="${f == null ? "z" : f < 0 ? "dn" : f === 0 ? "z" : ""}">${f == null ? "—" : plus(f)}${parts.length && (parts.length < plats.length || gap) ? "*" : ""}</b><i>${it != null ? "♥ " + cmpct(it) : "—"}</i></div>`;
   }).join("");
 }
 
