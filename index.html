@@ -8,7 +8,7 @@ window.claude = { use: async (n) => n !== "db" ? null : { collection: () => ({ o
       const t = await r.text();
       if (t === last) return;
       const d = JSON.parse(t);
-      if (d.build && d.build !== "54229b75059b") { location.reload(); return; }
+      if (d.build && d.build !== "789cd985f1d9") { location.reload(); return; }
       last = t;
       cb({ metadata: { fromCache: false }, docs: d.snapshots.map((s) => ({ data: () => s })) });
     } catch (e) { if (!last && err) err({ code: "network" }); }
@@ -160,9 +160,10 @@ body{margin:0;background:var(--night);color:var(--tent);font-family:var(--f-ar);
 .pw-cols .panel,.pw-days .panel{display:flex;flex-direction:column;min-height:0}
 .pw-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:8px;flex:1;min-height:0}
 .pw-g.c2{grid-template-columns:repeat(2,minmax(0,1fr))}
-.pw-t{border:1px solid var(--line);background:rgba(5,11,28,.45);padding:7px 12px;display:flex;flex-direction:column;min-width:0;overflow:hidden}
+.pw-t{border:1px solid var(--line);background:rgba(5,11,28,.45);padding:5px 12px;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"l l" "c b" "s s";align-items:end;column-gap:8px;min-width:0;overflow:hidden}
+.pw-t .l{grid-area:l} .pw-t b{grid-area:b} .pw-t .cmp{grid-area:c;align-self:end;padding-bottom:4px} .pw-t .base{grid-area:s}
 .pw-t .l{font-size:12.5px;color:var(--tent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pw-t b{margin-top:auto;font-family:var(--f-num);font-size:32px;font-weight:600;color:var(--lantern);direction:ltr;text-align:right;line-height:1.1;text-shadow:0 0 12px rgba(242,166,90,.3)}
+.pw-t b{font-family:var(--f-num);font-size:30px;font-weight:600;color:var(--lantern);direction:ltr;text-align:right;line-height:1.1;text-shadow:0 0 12px rgba(242,166,90,.3)}
 .pw-t b small{font-size:13px;color:var(--muted);margin-inline-start:4px}
 .pw-t b.off{color:rgba(242,166,90,.3);text-shadow:none}
 .pw-t .cmp{display:flex;gap:8px;align-items:center;justify-content:flex-end;font-size:11.5px;color:var(--moon);min-height:18px;white-space:nowrap}
@@ -1275,7 +1276,9 @@ function renderPower(list) {
   // New followers = last reading of the day minus the last reading of the day before, summed over platforms.
   // Interactions = likes + replies + shares on posts published that day (latest metrics seen per post).
   const plats = ["x", "tiktok", "instagram"], byDate = Object.fromEntries(list.map((s) => [s.date, s]));
-  const fol = (d, k) => { const s = byDate[d]; return s?.social?.[k] && !s.social[k].stale ? s.social[k].followers : null; };
+  const fol = (d, k) => { const s = byDate[d]; const v = s?.social?.[k] && !s.social[k].stale ? s.social[k].followers : null; return v > 0 ? v : null; };
+  // Last reading before a day (skips days where the source failed); gap > 1 day is flagged.
+  const before = (d, k) => { for (let i = 1; i <= 7; i++) { const v = fol(addDays(d, -i), k); if (v != null) return { v, gap: i }; } return null; };
   const posts = {};
   for (const s of list) for (const k of plats) { const r = s.replies?.[k]; if (r?.connected) for (const x of r.recent || []) posts[k + x.id] = x; }
   const inter = {};
@@ -1285,11 +1288,12 @@ function renderPower(list) {
   const cal = []; for (let d = GROWTH_FROM; d <= SEASON.end; d = addDays(d, 1)) cal.push(d);
   $("pw-cal").innerHTML = cal.map((d) => {
     if (d > today) return `<div class="c f"><span class="d"><span>${md(d)}</span></span></div>`;
-    const prevD = addDays(d, -1), parts = plats.map((k) => fol(d, k) != null && fol(prevD, k) != null ? fol(d, k) - fol(prevD, k) : null).filter((x) => x != null);
+    let gap = false;
+    const parts = plats.map((k) => { const a = fol(d, k), p = before(d, k); if (a == null || !p) return null; if (p.gap > 1) gap = true; return a - p.v; }).filter((x) => x != null);
     const f = parts.length ? parts.reduce((a, b) => a + b, 0) : null, it = inter[d];
     const wd = new Intl.DateTimeFormat("ar-SA-u-nu-latn", { weekday: "short", timeZone: "UTC" }).format(new Date(d));
-    return `<div class="c${d === today ? " t" : ""}" title="${d}${parts.length < plats.length ? " · بعض المنصات بدون قراءة" : ""}"><span class="d"><span>${md(d)}</span><span>${d === today ? "اليوم" : wd}</span></span>
-      <b class="${f == null ? "z" : f < 0 ? "dn" : f === 0 ? "z" : ""}">${f == null ? "—" : plus(f)}${parts.length && parts.length < plats.length ? "*" : ""}</b><i>${it != null ? "♥ " + cmpct(it) : "—"}</i></div>`;
+    return `<div class="c${d === today ? " t" : ""}" title="${d}${parts.length < plats.length ? " · بعض المنصات بدون قراءة" : ""}${gap ? " · يشمل يوم بدون قراءة قبله" : ""}"><span class="d"><span>${md(d)}</span><span>${d === today ? "اليوم" : wd}</span></span>
+      <b class="${f == null ? "z" : f < 0 ? "dn" : f === 0 ? "z" : ""}">${f == null ? "—" : plus(f)}${parts.length && (parts.length < plats.length || gap) ? "*" : ""}</b><i>${it != null ? "♥ " + cmpct(it) : "—"}</i></div>`;
   }).join("");
 }
 
