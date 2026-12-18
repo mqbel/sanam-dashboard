@@ -8,7 +8,7 @@ window.claude = { use: async (n) => n !== "db" ? null : { collection: () => ({ o
       const t = await r.text();
       if (t === last) return;
       const d = JSON.parse(t);
-      if (d.build && d.build !== "8ae36b71b8f5") { location.reload(); return; }
+      if (d.build && d.build !== "c9ee6a55a442") { location.reload(); return; }
       last = t;
       cb({ metadata: { fromCache: false }, docs: d.snapshots.map((s) => ({ data: () => s })) });
     } catch (e) { if (!last && err) err({ code: "network" }); }
@@ -146,8 +146,14 @@ body{margin:0;background:var(--night);color:var(--tent);font-family:var(--f-ar);
 .qk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:12px;min-height:0}
 .qk .panel{display:flex;flex-direction:column;justify-content:center;gap:10px;padding:26px 34px}
 .qk .ql{font-size:22px;color:var(--muted)}
-.qk .qv{font-family:var(--f-num);font-size:min(9vw,118px);font-weight:600;line-height:1;color:#e8c468;direction:ltr;text-align:right;text-shadow:0 0 22px rgba(232,196,104,.3)}
+.qk .qv{font-family:var(--f-num);font-size:min(7vw,96px);font-weight:600;line-height:1;color:#e8c468;direction:ltr;text-align:right;text-shadow:0 0 22px rgba(232,196,104,.3)}
 .qk .qv small{font-size:.3em;color:var(--muted);margin-inline-start:10px}
+.qk .q5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:6px;padding-top:12px;border-top:1px solid var(--line)}
+.qk .q5 div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.qk .q5 .d{font-size:13px;color:var(--muted)}.qk .q5 .d .num{color:rgba(220,232,255,.55)}
+.qk .q5 b{font-family:var(--f-num);font-size:22px;font-weight:600;color:var(--moon);direction:ltr;text-align:right}
+.qk .q5 i{display:block;height:6px;background:rgba(232,196,104,.25)}.qk .q5 i s{display:block;height:100%;background:#e8c468}
+.qk .q5 .t b{color:#e8c468}
 .qk .qs{font-size:16px;color:rgba(220,232,255,.7)}.qk .qs .num{color:var(--moon)}
 .screen[data-screen="power"]{grid-template-rows:auto auto minmax(0,1fr) 128px 168px}
 .pw-kpi{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
@@ -1218,12 +1224,18 @@ function renderQuick(list) {
   const day = (arr, d) => (arr || []).find((x) => x.d === d);
   const nT = day(g.signupsByDay, today)?.players, nY = day(g.signupsByDay, yest)?.players;
   const allSar = R.estimatedSar ?? (R.byDay || []).reduce((t, x) => t + (x.sar || 0), 0), sarT = day(R.byDay, today)?.sar;
-  const T = (l, v, unit, sub, i) => `<div class="panel" style="--i:${i}"><span class="ql">${l}</span><b class="qv">${fmt(v)}${unit ? `<small>${unit}</small>` : ""}</b><span class="qs">${sub}</span></div>`;
+  // Last 5 days (today last): value per day plus a bar scaled to the largest of the five.
+  const d5 = [4, 3, 2, 1, 0].map((k) => addDays(today, -k));
+  const wd = new Intl.DateTimeFormat("ar-SA-u-nu-latn", { weekday: "short", timeZone: "UTC" });
+  const endOf = (d, f) => { const s = [...list].reverse().find((x) => x.date === d && x.game?.connected && !x.game.stale); try { return s ? f(s.game) : null; } catch { return null; } };
+  const five = (get) => { const v = d5.map(get), m = Math.max(1, ...v.map((x) => x || 0));
+    return `<div class="q5">${d5.map((d, k) => `<div class="${d === today ? "t" : ""}"><span class="d">${d === today ? "اليوم" : wd.format(new Date(d))} <span class="num">${+d.slice(8)}/${+d.slice(5, 7)}</span></span><b>${fmt(v[k] == null ? null : Math.round(v[k]))}</b><i><s style="width:${(v[k] || 0) / m * 100}%"></s></i></div>`).join("")}</div>`; };
+  const T = (l, v, unit, sub, i, b5) => `<div class="panel" style="--i:${i}"><span class="ql">${l}</span><b class="qv">${fmt(v)}${unit ? `<small>${unit}</small>` : ""}</b><span class="qs">${sub}</span>${b5}</div>`;
   box.innerHTML = [
-    T("جميع اللاعبين منذ إطلاق اللعبة", P.total, "", `مسجّلين <span class="num">${fmt(P.registered)}</span> · ضيوف <span class="num">${fmt(P.guests)}</span>`, 30),
-    T("جميع الإيرادات", Math.round(allSar), "SAR", `اليوم <span class="num">${fmt(Math.round(sarT ?? 0))}</span> · آخر 30 يوم <span class="num">${fmt(Math.round(R.sar30d))}</span> · شامل الضريبة`, 31),
-    T("اللاعبين الجدد اليوم", nT ?? 0, "", `أمس <span class="num">${fmt(nY)}</span> · آخر 7 أيام <span class="num">${fmt(P.new7d)}</span>`, 32),
-    T("اللاعبين المتفاعلين اليوم", P.active24h, "", `لعبوا آخر 24 ساعة · متصلين الآن <span class="num">${fmt(P.active15m)}</span>`, 33),
+    T("جميع اللاعبين منذ إطلاق اللعبة", P.total, "", `مسجّلين <span class="num">${fmt(P.registered)}</span> · ضيوف <span class="num">${fmt(P.guests)}</span> · آخر 5 أيام: الإجمالي بنهاية كل يوم`, 30, five((d) => d === today ? P.total : endOf(d, (x) => x.players.total))),
+    T("جميع الإيرادات", Math.round(allSar), "SAR", `اليوم <span class="num">${fmt(Math.round(sarT ?? 0))}</span> · آخر 30 يوم <span class="num">${fmt(Math.round(R.sar30d))}</span> · شامل الضريبة · آخر 5 أيام بالريال`, 31, five((d) => day(R.byDay, d)?.sar ?? 0)),
+    T("اللاعبين الجدد اليوم", nT ?? 0, "", `أمس <span class="num">${fmt(nY)}</span> · آخر 7 أيام <span class="num">${fmt(P.new7d)}</span>`, 32, five((d) => day(g.signupsByDay, d)?.players ?? 0)),
+    T("اللاعبين المتفاعلين اليوم", P.active24h, "", `لعبوا آخر 24 ساعة · متصلين الآن <span class="num">${fmt(P.active15m)}</span> · آخر 5 أيام بنهاية كل يوم`, 33, five((d) => d === today ? P.active24h : endOf(d, (x) => x.players.active24h))),
   ].join("");
   document.getElementById("qk-upd").textContent = `مباشر · آخر قراءة ${new Date(g.generatedAt).toLocaleTimeString("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit" })}${g.stale ? " · قراءة قديمة" : ""}`;
 }
