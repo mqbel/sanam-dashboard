@@ -8,7 +8,7 @@ window.claude = { use: async (n) => n !== "db" ? null : { collection: () => ({ o
       const t = await r.text();
       if (t === last) return;
       const d = JSON.parse(t);
-      if (d.build && d.build !== "ad1bdfe596d8") { location.reload(); return; }
+      if (d.build && d.build !== "8ae36b71b8f5") { location.reload(); return; }
       last = t;
       cb({ metadata: { fromCache: false }, docs: d.snapshots.map((s) => ({ data: () => s })) });
     } catch (e) { if (!last && err) err({ code: "network" }); }
@@ -141,6 +141,14 @@ body{margin:0;background:var(--night);color:var(--tent);font-family:var(--f-ar);
 .sz-days .panel{display:flex;flex-direction:column;min-height:0}
 .sz-days svg{flex:1;width:100%;min-height:0}
 .sz-days .lg{display:flex;gap:14px;font-size:11px;color:var(--muted)} .sz-days .lg i{display:inline-block;width:10px;height:10px;margin-inline-end:4px;vertical-align:middle}
+.screen[data-screen="quick"]{grid-template-rows:auto minmax(0,1fr)}
+.qk-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px}.qk-head h2{margin:0;font-size:30px;color:var(--moon)}
+.qk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:12px;min-height:0}
+.qk .panel{display:flex;flex-direction:column;justify-content:center;gap:10px;padding:26px 34px}
+.qk .ql{font-size:22px;color:var(--muted)}
+.qk .qv{font-family:var(--f-num);font-size:min(9vw,118px);font-weight:600;line-height:1;color:#e8c468;direction:ltr;text-align:right;text-shadow:0 0 22px rgba(232,196,104,.3)}
+.qk .qv small{font-size:.3em;color:var(--muted);margin-inline-start:10px}
+.qk .qs{font-size:16px;color:rgba(220,232,255,.7)}.qk .qs .num{color:var(--moon)}
 .screen[data-screen="power"]{grid-template-rows:auto auto minmax(0,1fr) 128px 168px}
 .pw-kpi{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
 .pw-k{border:1px solid rgba(116,200,255,.35);background:linear-gradient(180deg,rgba(116,200,255,.08),var(--glass));padding:6px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}
@@ -518,6 +526,7 @@ a.cm:hover .go{opacity:1;color:var(--lantern)}
       <button type="button" class="scrtab" data-k="1" title="الواجهة 2 (اضغط 2)"><span class="k">02</span>السوشيل ميديا<i aria-hidden="true"></i></button>
       <button type="button" class="scrtab" data-k="2" title="الواجهة 3 (اضغط 3)"><span class="k">03</span>نسخة الصياهد<i aria-hidden="true"></i></button>
       <button type="button" class="scrtab" data-k="3" title="الواجهة 4 (اضغط 4)"><span class="k">04</span>One &amp; Power<i aria-hidden="true"></i></button>
+      <button type="button" class="scrtab" data-k="4" title="الواجهة 5 (اضغط 5)"><span class="k">05</span>إحصائية مختصرة<i aria-hidden="true"></i></button>
     </nav>
     <div class="hstats" style="margin-inline-start:0">
       <div class="hcell"><span>الوقت في الرياض</span><b id="clock">--:--:--</b></div>
@@ -737,6 +746,11 @@ a.cm:hover .go{opacity:1;color:var(--lantern)}
     </div>
     <div class="panel pw-cal" style="--i:24"><div class="ph"><h3>تقويم يومي من 5/12 · المحمّلين الجدد</h3><span class="lg"><span>الرقم الكبير: لاعبين جدد حمّلوا اللعبة</span><span>الصغير: النشطين ذاك اليوم</span><span id="pw-cal-src"></span></span></div><div class="grid" id="pw-cal"></div></div>
   </div>
+  <!-- SCREEN 5: QUICK LIVE STATS -->
+  <div class="screen" data-screen="quick" data-name="إحصائية مختصرة ومباشرة">
+    <div class="qk-head"><h2>إحصائية مختصرة ومباشرة</h2><span class="tag live" id="qk-upd">مباشر · كل 10 دقائق</span></div>
+    <div class="qk" id="qk"></div>
+  </div>
   </div>
 
   <!-- BOTTOM -->
@@ -833,7 +847,7 @@ function show(s, k) {
 }
 function restartProg(s) { s.el.classList.remove("run"); void s.el.offsetWidth; if (autoRot && !s.pinned) s.el.classList.add("run"); }
 const screens = [...document.querySelectorAll(".screen")], tabs = [...document.querySelectorAll(".scrtab")];
-let scr = location.hash === "#power" ? 3 : location.hash === "#season" ? 2 : location.hash === "#social" ? 1 : location.hash === "#app" ? 0 : Math.min(keep("sanam.screen") ?? 0, screens.length - 1), hoverScr = false;
+let scr = location.hash === "#quick" ? 4 : location.hash === "#power" ? 3 : location.hash === "#season" ? 2 : location.hash === "#social" ? 1 : location.hash === "#app" ? 0 : Math.min(keep("sanam.screen") ?? 0, screens.length - 1), hoverScr = false;
 function paintScreens() {
   screens.forEach((el, k) => { const on = k === scr; el.classList.toggle("on", on); el.inert = !on; el.setAttribute("aria-hidden", String(!on)); });
   tabs.forEach((t, k) => { t.classList.toggle("on", k === scr); t.setAttribute("aria-current", String(k === scr)); });
@@ -869,7 +883,7 @@ function restartRot(reset) {
 tabs.forEach((t) => t.addEventListener("click", () => { showScreen(+t.dataset.k); restartRot(true); }));
 document.getElementById("screens").addEventListener("mouseenter", () => { hoverScr = true; });
 document.getElementById("screens").addEventListener("mouseleave", () => { hoverScr = false; });
-addEventListener("keydown", (e) => { const k = { "1": 0, "2": 1, "3": 2, "4": 3, "١": 0, "٢": 1, "٣": 2, "٤": 3 }[e.key]; if (k != null && k < screens.length && !e.ctrlKey && !e.metaKey && !e.altKey) { showScreen(k); restartRot(true); } });
+addEventListener("keydown", (e) => { const k = { "1": 0, "2": 1, "3": 2, "4": 3, "5": 4, "١": 0, "٢": 1, "٣": 2, "٤": 3, "٥": 4 }[e.key]; if (k != null && k < screens.length && !e.ctrlKey && !e.metaKey && !e.altKey) { showScreen(k); restartRot(true); } });
 const rotBtn = document.getElementById("rot-btn");
 function rotSync() { rotBtn.setAttribute("aria-pressed", String(autoRot)); document.getElementById("rot-lbl").textContent = autoRot ? `تبديل ${Math.max(1, Math.ceil((ROT_MS - (Date.now() - rotAt)) / 1000))}ث` : "التبديل متوقف"; }
 setInterval(() => { if (autoRot) rotSync(); }, 250);
@@ -1196,6 +1210,23 @@ function renderSeason(list) {
 
 // ---------- One & Power: technical growth since GROWTH_FROM, against everything before it as the baseline ----------
 const GROWTH_FROM = "2026-12-05";
+function renderQuick(list) {
+  const box = document.getElementById("qk"); if (!box) return;
+  const g = [...list].reverse().find((s) => s.game?.connected)?.game;
+  if (!g) { box.innerHTML = `<div class="panel"><span class="ql">بيانات اللعبة غير متاحة الحين</span></div>`; return; }
+  const P = g.players || {}, R = g.revenue || {}, today = riyadhDate(), yest = addDays(today, -1);
+  const day = (arr, d) => (arr || []).find((x) => x.d === d);
+  const nT = day(g.signupsByDay, today)?.players, nY = day(g.signupsByDay, yest)?.players;
+  const allSar = R.estimatedSar ?? (R.byDay || []).reduce((t, x) => t + (x.sar || 0), 0), sarT = day(R.byDay, today)?.sar;
+  const T = (l, v, unit, sub, i) => `<div class="panel" style="--i:${i}"><span class="ql">${l}</span><b class="qv">${fmt(v)}${unit ? `<small>${unit}</small>` : ""}</b><span class="qs">${sub}</span></div>`;
+  box.innerHTML = [
+    T("جميع اللاعبين منذ إطلاق اللعبة", P.total, "", `مسجّلين <span class="num">${fmt(P.registered)}</span> · ضيوف <span class="num">${fmt(P.guests)}</span>`, 30),
+    T("جميع الإيرادات", Math.round(allSar), "SAR", `اليوم <span class="num">${fmt(Math.round(sarT ?? 0))}</span> · آخر 30 يوم <span class="num">${fmt(Math.round(R.sar30d))}</span> · شامل الضريبة`, 31),
+    T("اللاعبين الجدد اليوم", nT ?? 0, "", `أمس <span class="num">${fmt(nY)}</span> · آخر 7 أيام <span class="num">${fmt(P.new7d)}</span>`, 32),
+    T("اللاعبين المتفاعلين اليوم", P.active24h, "", `لعبوا آخر 24 ساعة · متصلين الآن <span class="num">${fmt(P.active15m)}</span>`, 33),
+  ].join("");
+  document.getElementById("qk-upd").textContent = `مباشر · آخر قراءة ${new Date(g.generatedAt).toLocaleTimeString("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit" })}${g.stale ? " · قراءة قديمة" : ""}`;
+}
 function renderPower(list) {
   const today = riyadhDate(), cur = list[list.length - 1];
   const bStart = RELAUNCH.date, bEnd = addDays(GROWTH_FROM, -1), gEnd = addDays(today, -1);  // growth averages use full days only
@@ -1755,6 +1786,7 @@ function render(snaps) {
   renderSocial(list, isLive, stale);
   renderSeason(list);
   renderPower(list);
+  renderQuick(list);
   renderCampaigns(cur);
   renderPromos(cur);
   renderGame(list);
