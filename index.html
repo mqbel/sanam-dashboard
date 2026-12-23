@@ -8,7 +8,7 @@ window.claude = { use: async (n) => n !== "db" ? null : { collection: () => ({ o
       const t = await r.text();
       if (t === last) return;
       const d = JSON.parse(t);
-      if (d.build && d.build !== "c9ee6a55a442") { location.reload(); return; }
+      if (d.build && d.build !== "0de3339c0b01") { location.reload(); return; }
       last = t;
       cb({ metadata: { fromCache: false }, docs: d.snapshots.map((s) => ({ data: () => s })) });
     } catch (e) { if (!last && err) err({ code: "network" }); }
@@ -1092,7 +1092,8 @@ function renderSeason(list) {
   const end = today < SEASON.end ? today : SEASON.end;
   // "Before" = the same number of days right before the season (day 4 of the season vs the 4 days before it).
   const preStart = addDays(SEASON.start, -done), preEnd = addDays(SEASON.start, -1);
-  const byDay = (get) => { const m = {}; for (const s of list) for (const x of get(s) || []) m[x.d] = x; return m; };
+  // The game API returns a rolling 30 days, so the first day of each reading is cut off: never let it replace a full one.
+  const byDay = (get) => { const m = {}; for (const s of list) for (const x of get(s) || []) if (!m[x.d] || x.d > addDays(s.date, -30)) m[x.d] = x; return m; };
   const sign = byDay((s) => s.game?.signupsByDay), rev = byDay((s) => s.game?.revenue?.byDay);
   const repl = {}, posts = {};
   for (const s of list) for (const p of ["x", "tiktok", "instagram"]) {
@@ -1243,7 +1244,8 @@ function renderPower(list) {
   const today = riyadhDate(), cur = list[list.length - 1];
   const bStart = RELAUNCH.date, bEnd = addDays(GROWTH_FROM, -1), gEnd = addDays(today, -1);  // growth averages use full days only
   const days = (a, b) => Math.max(0, Math.round((Date.parse(b) - Date.parse(a)) / 864e5) + 1);
-  const byDay = (get) => { const m = {}; for (const s of list) for (const x of get(s) || []) m[x.d] = x; return m; };
+  // The game API returns a rolling 30 days, so the first day of each reading is cut off: never let it replace a full one.
+  const byDay = (get) => { const m = {}; for (const s of list) for (const x of get(s) || []) if (!m[x.d] || x.d > addDays(s.date, -30)) m[x.d] = x; return m; };
   const sign = Object.values(byDay((s) => s.game?.signupsByDay)), rev = Object.values(byDay((s) => s.game?.revenue?.byDay));
   const rows = (arr, a, b) => arr.filter((x) => x.d >= a && x.d <= b);
   const tot = (arr, k, a, b) => rows(arr, a, b).reduce((t, x) => t + (x[k] || 0), 0);
